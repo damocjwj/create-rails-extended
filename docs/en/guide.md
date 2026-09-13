@@ -1,0 +1,151 @@
+# Player guide
+
+[Home](../../README.en.md) · [简体中文](../zh-CN/guide.md) · [FAQ](faq.md)
+
+This guide covers **Create: Rails Extended 0.1.12**. Your tool is a normal Create track item; no extra planner is required.
+
+## Installation and preparation
+
+Use Minecraft 1.21.1, NeoForge 21.1.219 or newer, and Create 6.0.10, the version actually tested. The allowed Create range is at least 6.0.10 and below 6.1.0; this does not mean every version in that range has been tested.
+
+For optional track styles, install the [Steam 'n' Rails 1.21.1 community port](https://github.com/Porters-of-Railways/Railway-1.21.1). The tested port version is 0.2.1 on NeoForge 21.1.234. Meet that mod's own dependencies as well.
+
+Get the JAR from [Releases](https://github.com/damocjwj/create-rails-extended/releases/latest), then place it in your instance's mods folder. Multiplayer clients and the server need matching add-on versions. Practice in a world copy or a creative test area first.
+
+## Understanding short nodes
+
+An isolated added-angle node is one block long, not a complete integer step. Adjacent same-angle node centers are one integer-ratio step apart. Once connected, their models extend toward one another.
+
+- Place A alone: you get a short track A.
+- Connect A to adjacent B: you get A—B.
+- Continue to C: you get A—B—C.
+- Remove B: A and C retract on the side that faced B, and the route breaks.
+
+Extension occurs only on a side with a straight connection. A curve does not stretch the short node's outer end. Building the straight or the curve first should not move an established curve junction.
+
+![Connected angled straight nodes](../images/straight-track.png)
+
+*A connected run of nodes, not one indivisible long track node.*
+
+## Placing your first track
+
+1. Hold a Create track item in your main hand and aim at a location with enough space.
+2. Turn horizontally and watch the angle HUD. Automatic selection chooses the nearest stock or added direction.
+3. Right-click when the desired added angle is shown to place a short node. Cardinal and 45° candidates still use Create's normal placement rules.
+4. Placing a node does not select it automatically. Right-click it again to choose a connection start.
+
+Before a start is selected, there is no extra ghost model or additional green line preview. This is intentional; the HUD tells you the angle. An obstructed or invalid placement target may have no usable HUD or placement result.
+
+## Extending straights and connecting curves
+
+### Same-angle straights
+
+Right-click a single-line node, aim farther away and keep the same candidate axis. Confirm when the connection preview is valid.
+
+For a 1:2 line with ΔX:ΔZ = +2:+1, neighboring centers advance two blocks along X and one along Z. A longer straight creates nodes at each such step. Reverse extension works too; the direction signs follow the actual extension direction.
+
+The target snaps to an integer step. A target too close to the start may snap back to the same node: a zero-length connection is invalid, so aim farther away. Split very long builds into several connections when they exceed Create's single-connection limit.
+
+### Turns and stock-track connections
+
+After choosing a start, select another angle for an empty target, or point at an existing track. An existing target retains its real axis; Alt does not force it into a different direction.
+
+Create's length, slope and turning-space restrictions still apply. The default placement can leave straight approaches before the turn. Hold the sprint key, left Ctrl by default, to devote more space to a smoother curve. This does not bypass insufficient-space restrictions.
+
+Longer integer steps mean coarser changes to where a turn begins. Move the target or build a straight approach first if necessary. Additional horizontal angles do not imply support for arbitrary overlapping slope tracks.
+
+## Angles and controls
+
+| Ratio family | Smaller horizontal angle | Example center-to-center step |
+| --- | ---: | --- |
+| 1:2 | 26.565° | ΔX:ΔZ = +2:+1 |
+| 1:3 | 18.435° | ΔX:ΔZ = +3:+1 |
+| 3:4 | 36.870° | ΔX:ΔZ = +4:+3 |
+| 1:6 | 9.462° | ΔX:ΔZ = +6:+1 |
+
+Each family has rotated and mirrored variants. With stock cardinal and diagonal directions, there are 20 undirected axes. The family name describes the ratio; a 1:2 HUD can therefore show +1:+2 or -2:+1 as well as +2:+1.
+
+Angles range from 0° up to, but not including, 180°. They describe an undirected axis: reversing a straight may leave the angle unchanged while reversing the signs of ΔX:ΔZ. Sloped stock tracks show their horizontal projection, not a gradient reading.
+
+| Action | Control |
+| --- | --- |
+| Automatic angle | Turn your view; nearest candidate wins, with stock directions preferred on exact boundaries |
+| Lock an angle | Hold left Alt with a valid track target |
+| Cycle angles | Keep Alt held and scroll; this consumes scrolling instead of changing the hotbar |
+| Return to automatic | Release Alt |
+| Smoother curve | Hold the sprint key during the connection preview; left Ctrl by default |
+| Clear a selected start | Use Create's sneak-right-click clearing behavior |
+
+Rebind Alt under the Create: Rails Extended control category. The curve modifier is your sprint binding, which need not remain the physical Ctrl key.
+
+While locked, you can move your view and target and place repeatedly. Briefly losing the target hides the HUD but may preserve the lock. Opening a screen, losing window focus, changing the effective hand or item, or leaving the world clears it; release and press the key again to reactivate.
+
+While the HUD says Syncing, local previews remain possible, but clicks do not place anything and are not queued. Wait for confirmation, then click again. Locking only controls empty-target candidates, not existing track axes.
+
+![Angle and direction HUD, shown in Chinese](../images/angle-hud.png)
+
+*The first line shows horizontal angle; the second shows exact direction and Auto / Locked / Syncing. If the angle turns red, also read Create's normal failure message.*
+
+The HUD hides with hidden GUI, open screens, spectator mode, no held track or no valid target. It covers standalone placement, existing-track selection and connections. Main hand takes priority; the mod does not expand Create's offhand rules.
+
+## Survival material costs
+
+**Each new short node costs one track item. Each new straight connection between adjacent nodes has an additional cost.**
+
+| Ratio | One new node | One new straight link | Extend an existing node by one unit: node + link |
+| --- | ---: | ---: | ---: |
+| 1:2 | 1 | 1 | 2 |
+| 1:3 | 1 | 2 | 3 |
+| 3:4 | 1 | 4 | 5 |
+| 1:6 | 1 | 5 | 6 |
+
+Examples:
+
+- Build a fresh 1:2 A—B: two nodes plus one link cost 3 tracks.
+- Build a fresh 1:2 A—B—C: three nodes plus two links cost 5 tracks.
+- If A and B already exist, adding their missing 3:4 link costs 4 tracks, with no additional node charge.
+- An isolated 1:6 short node still costs only 1 track. Pay for the long gap when you actually connect it.
+
+Existing same-axis nodes and links are not charged again, and their saved materials are preserved. Failed, blocked or canceled placement should not charge for work that did not happen. Creative mode consumes no materials. Stock track, curves and paving retain Create's costs.
+
+In survival, removing a node returns its material and separately refunds removed straight links; curves follow Create's own refunds. Removing a multi-axis node removes the whole block's lines and associated connections, not just one chosen axis.
+
+## Crossings, branches and signals
+
+Different horizontal lines may cross or share a block. An undirected axis can only occur once in the same node. A crossing can also lie between two nodes; not every intersection is a selectable node.
+
+**Crossing does not create a route change.** Build an actual connecting curve to move between lines. You can attach a curved branch to a straight, but cannot start a connection directly from a multi-axis crossing block.
+
+Bind signals and stations to single-line segments before or after the crossing. A node already holding a bound facility must have that binding removed before it is converted to a multi-axis crossing; place the facility appropriately afterward.
+
+Crossing conflicts integrate with Create signal sections. Place sensible signals around conflict areas and check the layout with test trains. Unsignaled crossings are not automatically collision-proof. Complete railway operations and all chained-signal arrangements have not been exhaustively validated.
+
+## Materials, paving and Steam 'n' Rails
+
+New track takes the corresponding held item's material. Reused track keeps its existing material. Offhand paving and metal girders follow Create's normal rules. The mod does not automatically create a usable gauge transition between incompatible track types.
+
+With the Steam 'n' Rails 1.21.1 community port 0.2.1, standard, wide, narrow, monorail and standard/wide/narrow phantom track models, selection and previews have been checked. Unlisted universal materials, track casings, decorative slabs and other versions are not guaranteed compatible.
+
+Monorail's green preview lines may be wider than the beam model. This add-on follows upstream preview behavior instead of adding a separate correction. Phantom track has visibility rules; a hidden model is not necessarily missing track. Check held items and the upstream visibility conditions first.
+
+## Long-track and site limitations
+
+- The middle of a long step is not an arbitrary split or connection point. Aim near the owning node's center.
+- Server reach and obstruction checks are not bypassed. Move closer to the node if selection is difficult.
+- Solid obstacles prevent placement. Track crossing is not permission to build through arbitrary blocks; slope overlaps and automatic grade separation are not supported.
+- Empty blocks between nodes have no persistent placeholder protection. Other blocks can still be placed into a track later.
+- An isolated node can remain in the world and be extended, but connect it into an actual route before using stations, signals or trains.
+
+## Updating and backups
+
+Close the game and back up your world before updating. Remove the old More Rail Angle / morerailangle JAR, then install the new one: they are the same mod and must not coexist.
+
+- **0.1.11.1 → 0.1.12:** no track rebuilding is required; rebranding does not change saved track data.
+- **0.1.10.4 → 0.1.11 / 0.1.12:** existing geometry and data are retained, with updated model layout. Back up first.
+- **0.1.9 and earlier:** no old-track migration is provided. Back up and remove added tracks in the old version before updating and rebuilding. Do not overwrite the original world as your test.
+
+This release does not add migration support for older versions. If you do not know a world's version history, keep the original and test a copy.
+
+## Getting help
+
+See the [FAQ](faq.md) for junction restrictions, invalid targets, selection difficulty, wide previews and text problems. Include versions, operation order and screenshots in reports. Do not publish account tokens or unchecked full client logs.

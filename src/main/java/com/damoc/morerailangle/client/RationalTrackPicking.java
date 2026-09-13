@@ -1,0 +1,118 @@
+/*
+ * Copyright (c) 2026 damocjwj
+ * SPDX-License-Identifier: MPL-2.0
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ */
+package com.damoc.morerailangle.client;
+
+import com.damoc.morerailangle.track.*;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.phys.*;
+
+/** Extending outside an owner cell must not make the physical rail unselectable. */
+public final class RationalTrackPicking {
+  private RationalTrackPicking() {}
+
+  public static BlockHitResult pick(Minecraft mc) {
+    Vec3 eye = mc.player.getEyePosition();
+    double range = mc.player.getAttributeValue(Attributes.BLOCK_INTERACTION_RANGE);
+    if (mc.hitResult instanceof BlockHitResult hit
+        && mc.level.getBlockState(hit.getBlockPos()).getBlock() instanceof RationalTrackBlock) {
+      // The voxel approximation can be slightly in front of the exact rotated body. Do not let
+      // that artificial surface truncate its own exact ray, but still respect real walls behind it.
+      Vec3 far = eye.add(mc.player.getLookAngle().scale(range));
+      var context =
+          new net.minecraft.world.level.ClipContext(
+              eye,
+              far,
+              net.minecraft.world.level.ClipContext.Block.OUTLINE,
+              net.minecraft.world.level.ClipContext.Fluid.NONE,
+              mc.player);
+      BlockHitResult obstacle =
+          net.minecraft.world.level.BlockGetter.traverseBlocks(
+              eye,
+              far,
+              context,
+              (clip, pos) -> {
+                var state = mc.level.getBlockState(pos);
+                if (state.getBlock() instanceof RationalTrackBlock) return null;
+                return clip.getBlockShape(state, mc.level, pos).clip(eye, far, pos);
+              },
+              clip -> null);
+      if (obstacle != null) range = Math.min(range, eye.distanceTo(obstacle.getLocation()) + 1e-5);
+    } else if (mc.hitResult != null && mc.hitResult.getType() != HitResult.Type.MISS) {
+      range = Math.min(range, eye.distanceTo(mc.hitResult.getLocation()) + 1e-5);
+    }
+    Vec3 end = eye.add(mc.player.getLookAngle().scale(range));
+    AABB bounds =
+        new AABB(eye, end)
+            .inflate(
+                RationalTrackGeometry.maximumReach(),
+                TrackStyle.MAX_HEIGHT,
+                RationalTrackGeometry.maximumReach());
+    double nearest = range * range + 1e-8;
+    BlockHitResult result = null;
+    for (BlockPos pos :
+        BlockPos.betweenClosed(
+            BlockPos.containing(bounds.minX, bounds.minY, bounds.minZ),
+            BlockPos.containing(bounds.maxX, bounds.maxY, bounds.maxZ))) {
+      var state = mc.level.getBlockState(pos);
+      if (!(state.getBlock() instanceof RationalTrackBlock)) continue;
+      // Keep vanilla owner-block reach validation; a long model is not permission to reach farther.
+      if (!mc.player.canInteractWithBlock(pos, 0)) continue;
+      for (var vector :
+          ((RationalTrackBlock) state.getBlock()).getTrackAxes(mc.level, pos, state)) {
+        Vec3 along = vector.normalize();
+        Vec3 across = new Vec3(along.z, 0, -along.x);
+        Vec3 centre = Vec3.atBottomCenterOf(pos);
+        Vec3 a = local(eye.subtract(centre), across, along);
+        Vec3 b = local(end.subtract(centre), across, along);
+        for (var rangePart : TrackBody.outlineRanges(mc.level, pos, TrackLane.from(vector))) {
+          var style = rangePart.style();
+          var box =
+              new AABB(
+                  -style.halfWidth(),
+                  0,
+                  rangePart.start(),
+                  style.halfWidth(),
+                  style.height(),
+                  rangePart.end());
+          var clip = box.clip(a, b);
+          if (clip.isEmpty()) continue;
+          Vec3 p = clip.get();
+          Vec3 world = centre.add(across.scale(p.x)).add(0, p.y, 0).add(along.scale(p.z));
+          // UseItemOnPacket also validates the hit location within one unit of the owner centre.
+          // Do not forge a nearer hit or relax the server check for the ends of long primitives.
+          if (!validOwnerHit(pos, world)) continue;
+          double distance = eye.distanceToSqr(world);
+          if (distance >= nearest) continue;
+          nearest = distance;
+          result = new BlockHitResult(world, Direction.UP, pos.immutable(), false);
+        }
+      }
+    }
+    if (result == null
+        && mc.hitResult instanceof BlockHitResult hit
+        && mc.level.getBlockState(hit.getBlockPos()).getBlock() instanceof RationalTrackBlock
+        && !validOwnerHit(hit.getBlockPos(), hit.getLocation()))
+      return BlockHitResult.miss(hit.getLocation(), hit.getDirection(), hit.getBlockPos());
+    return result;
+  }
+
+  private static boolean validOwnerHit(BlockPos pos, Vec3 point) {
+    Vec3 delta = point.subtract(Vec3.atCenterOf(pos));
+    return Math.abs(delta.x) < 1.0000001
+        && Math.abs(delta.y) < 1.0000001
+        && Math.abs(delta.z) < 1.0000001;
+  }
+
+  private static Vec3 local(Vec3 point, Vec3 across, Vec3 along) {
+    return new Vec3(point.dot(across), point.y, point.dot(along));
+  }
+}

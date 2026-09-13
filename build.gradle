@@ -1,0 +1,207 @@
+plugins {
+    id 'java-library'
+    id 'maven-publish'
+    id 'net.neoforged.moddev' version '2.0.144'
+    id 'idea'
+    id 'com.diffplug.spotless' version '8.0.0'
+}
+
+version = mod_version
+group = mod_group_id
+
+base {
+    archivesName = 'create-rails-extended'
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+sourceSets.main.resources {
+    srcDir 'src/generated/resources'
+}
+
+sourceSets {
+    development {
+        compileClasspath += sourceSets.main.output + configurations.compileClasspath
+        runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
+    }
+}
+
+spotless {
+    java {
+        target 'src/**/*.java'
+        licenseHeader('''/*
+ * Copyright (c) 2026 damocjwj
+ * SPDX-License-Identifier: MPL-2.0
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ */
+''')
+        googleJavaFormat('1.28.0')
+        removeUnusedImports()
+    }
+}
+
+repositories {
+    maven { url = 'https://maven.createmod.net' }
+    maven { url = 'https://maven.tterrag.com' }
+    maven { url = 'https://maven.neoforged.net/releases' }
+}
+
+def createJar = file("libs/create-${minecraft_version}-6.0.10.jar")
+def createCompileDependencies = layout.buildDirectory.dir('create-compile-dependencies')
+def extractCreateCompileDependencies = tasks.register('extractCreateCompileDependencies', Copy) {
+    from zipTree(createJar)
+    include 'META-INF/jarjar/*.jar'
+    eachFile { details -> details.path = details.name }
+    includeEmptyDirs = false
+    into createCompileDependencies
+}
+
+neoForge {
+    version = neo_version
+
+    parchment {
+        mappingsVersion = parchment_mappings_version
+        minecraftVersion = parchment_minecraft_version
+    }
+
+    runs {
+        client {
+            client()
+            systemProperty 'neoforge.enabledGameTestNamespaces', mod_id
+            if (project.hasProperty('visualCheck')) systemProperty 'morerailangle.visualCheck', 'true'
+        }
+        server {
+            server()
+            programArgument '--nogui'
+            systemProperty 'neoforge.enabledGameTestNamespaces', mod_id
+        }
+        gameTestServer {
+            type = 'gameTestServer'
+            // Keep optional-mod registry data out of a different environment's test world.
+            if (project.hasProperty('gameTestDirectory')) gameDirectory = file(project.property('gameTestDirectory'))
+            systemProperty 'neoforge.enabledGameTestNamespaces', "${mod_id},minecraft"
+        }
+        data {
+            data()
+            programArguments.addAll '--mod', mod_id, '--all', '--output', file('src/generated/resources/').absolutePath,
+                '--existing', file('src/main/resources/').absolutePath
+        }
+        configureEach {
+            if (project.hasProperty('latencyMatrix')) systemProperty 'morerailangle.latencyMatrix', 'true'
+            if (project.hasProperty('latencyReloadWorld')) systemProperty 'morerailangle.latencyReloadWorld', project.property('latencyReloadWorld')
+            if (project.hasProperty('visualLanguage')) systemProperty 'morerailangle.visualLanguage', project.property('visualLanguage')
+            if (project.hasProperty('trackTrace')) systemProperty 'morerailangle.trackTrace', 'true'
+            if (project.hasProperty('curveLatencyCheck')) systemProperty 'morerailangle.curveLatencyCheck', 'true'
+            if (project.hasProperty('expectVisualRecovery')) systemProperty 'morerailangle.expectVisualRecovery', 'true'
+            if (project.hasProperty('trackStyleCheck')) systemProperty 'morerailangle.trackStyleCheck', 'true'
+            if (project.hasProperty('skipStyleReload')) systemProperty 'morerailangle.skipStyleReload', 'true'
+            systemProperty 'forge.logging.markers', 'REGISTRIES'
+            logLevel = org.slf4j.event.Level.INFO
+        }
+    }
+
+    mods {
+        "${mod_id}" {
+            sourceSet sourceSets.main
+        }
+        morerailangle_development {
+            sourceSet sourceSets.development
+        }
+    }
+}
+
+tasks.register('verifyReleaseContents') {
+    dependsOn tasks.named('jar')
+    doLast {
+        def forbidden = zipTree(tasks.named('jar').get().archiveFile).matching {
+            include '**/gametest/**', '**/validation/**', '**/development/**', '**/*Trace*'
+            include '**/morerailangle.diagnostics.mixins.json'
+        }
+        if (!forbidden.empty) throw new GradleException("Development classes leaked into release: ${forbidden.files}")
+    }
+}
+tasks.named('check') { dependsOn 'verifyReleaseContents', 'compileDevelopmentJava' }
+
+// The retired visual refresh is available only as an opt-in development A/B baseline.
+tasks.named('processDevelopmentResources') {
+    inputs.property 'baselineStockVisualRefresh', project.hasProperty('baselineStockVisualRefresh')
+    if (project.hasProperty('baselineStockVisualRefresh')) {
+        filesMatching('morerailangle.diagnostics.mixins.json') {
+            filter { line -> line.replace('"TrackVisualTraceMixin"', '"TrackVisualTraceMixin", "StockTrackVisualRefreshMixin"') }
+        }
+    }
+}
+tasks.named('jar') {
+    from('LICENSE')
+    from('THIRD_PARTY_NOTICES.md')
+    manifest {
+        attributes 'Implementation-Title': 'Create: Rails Extended',
+            'Implementation-Version': project.version,
+            'Implementation-Vendor': 'damocjwj',
+            'Implementation-URL': 'https://github.com/damocjwj/create-rails-extended',
+            'SPDX-License-Identifier': 'MPL-2.0'
+    }
+    doFirst {
+        if (project.hasProperty('baselineStockVisualRefresh'))
+            throw new GradleException('A/B resource variant is launch-only, not a distributable build')
+    }
+}
+
+configurations {
+    runtimeClasspath.extendsFrom localRuntime
+}
+
+dependencies {
+    implementation files(createJar)
+    compileOnly fileTree(createCompileDependencies) { include '*.jar' }
+    localRuntime files(createJar)
+    // Optional local integration fixture, never bundled into the distributable mod.
+    if (project.hasProperty('railwaysJar')) localRuntime files(project.property('railwaysJar'))
+
+    testImplementation platform('org.junit:junit-bom:5.11.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+def generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
+    def replaceProperties = [
+        minecraft_version: minecraft_version,
+        minecraft_version_range: minecraft_version_range,
+        neo_version: neo_version,
+        loader_version_range: loader_version_range,
+        create_version_range: create_version_range,
+        mod_id: mod_id,
+        mod_name: mod_name,
+        mod_license: mod_license,
+        mod_version: mod_version
+    ]
+    inputs.properties replaceProperties
+    expand replaceProperties
+    from 'src/main/templates'
+    into 'build/generated/sources/modMetadata'
+}
+
+sourceSets.main.resources.srcDir generateModMetadata
+neoForge.ideSyncTask generateModMetadata
+
+tasks.withType(JavaCompile).configureEach {
+    dependsOn extractCreateCompileDependencies
+    options.encoding = 'UTF-8'
+}
+
+tasks.withType(Test).configureEach {
+    useJUnitPlatform()
+    classpath += tasks.named('compileJava', JavaCompile).get().classpath
+}
+
+tasks.named('compileTestJava', JavaCompile) {
+    classpath += tasks.named('compileJava', JavaCompile).get().classpath
+}
+
+idea.module {
+    downloadSources = true
+    downloadJavadoc = true
+}

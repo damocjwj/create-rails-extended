@@ -1,0 +1,10 @@
+{
+  "block.morerailangle.rational_track_anchor": "整数比例轨道节点",
+  "message.morerailangle.invalid": "无法在此处铺设轨道",
+  "message.morerailangle.horizontal_angle": "水平角度",
+  "message.morerailangle.mode.auto": "自动",
+  "message.morerailangle.mode.locked": "锁定",
+  "message.morerailangle.mode.pending": "同步中",
+  "key.morerailangle.precise_angle": "精确选角（按住并滚动滚轮）",
+  "key.categories.morerailangle": "机械动力：轨道拓展"
+}

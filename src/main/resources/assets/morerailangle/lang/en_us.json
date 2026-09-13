@@ -1,0 +1,10 @@
+{
+  "block.morerailangle.rational_track_anchor": "Rational Track Node",
+  "message.morerailangle.invalid": "Cannot place track here",
+  "message.morerailangle.horizontal_angle": "Horizontal angle",
+  "message.morerailangle.mode.auto": "Auto",
+  "message.morerailangle.mode.locked": "Locked",
+  "message.morerailangle.mode.pending": "Syncing",
+  "key.morerailangle.precise_angle": "Precise track angle (hold + scroll)",
+  "key.categories.morerailangle": "Create: Rails Extended"
+}

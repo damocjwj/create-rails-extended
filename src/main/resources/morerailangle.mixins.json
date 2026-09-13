@@ -1,0 +1,38 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.damoc.morerailangle.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "LaneLocationMixin",
+    "TrackLanePropagationMixin",
+    "TrackGraphIntersectionMixin",
+    "TrackIntersectionIndexMixin",
+    "TrackOverlayPreservationMixin",
+    "TrackEntityAccessor",
+    "ShortCurveTransformMixin",
+    "ShortCurveRestoreMixin",
+    "RationalCurveHandlesMixin",
+    "CenteredTrackEdgeMixin",
+    "CenteredCurveDiscoveryMixin",
+    "CenteredCurveLocationMixin",
+    "PlacementInfoAccessor",
+    "PlacementInfoMixin",
+    "TrackBlockItemMixin",
+    "TrackItemPlacementStateMixin",
+    "StandaloneTrackCostMixin",
+    "TrackPlacementLookMixin",
+    "TrackGraphWalkMixin",
+    "TrackGraphRemovalMixin",
+    "PreviewWorldRevisionMixin",
+    "TrackPlacementMixin"
+  ],
+  "client": [
+    "ClientPlacementConfirmationMixin",
+    "TrackPlacementClientMixin",
+    "TrackBlockOutlineMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

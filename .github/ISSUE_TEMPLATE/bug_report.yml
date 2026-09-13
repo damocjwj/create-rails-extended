@@ -1,0 +1,33 @@
+name: 问题反馈 / Bug report
+description: 报告铺轨、外观、兼容或其他异常 / Report placement, visual or compatibility issues
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈！请先查看使用指南与常见问题。请勿上传令牌、私密服务器地址或未经检查的完整日志。
+        Thank you! Please check the guide and FAQ first. Do not share tokens, private server addresses or unchecked full logs.
+  - type: textarea
+    id: versions
+    attributes:
+      label: 版本与环境 / Versions and environment
+      description: Minecraft, NeoForge, Create, Rails Extended, Steam 'n' Rails；单人或多人 / singleplayer or multiplayer
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤 / Reproduction steps
+      description: 请注明先后铺设顺序、两端角度或坐标 / Include construction order and endpoint angles or coordinates
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: 预期与实际结果 / Expected and actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: 截图、视频及相关日志 / Screenshots, video and relevant logs
+      description: 延迟问题请说明发生在预览前还是确认后、视角能否转动 / For delays, describe the stage and whether camera movement remains responsive
