@@ -9,8 +9,7 @@ version="${mod_version}"
 displayName="${mod_name}"
 authors="damocjwj"
 displayURL="https://github.com/damocjwj/create-rails-extended"
-description='''使用熟悉的 Create 铁轨物品铺设更多角度的轨道。支持短节点自动延长、Alt 精确选角、交叉线路和可选的汽鸣铁道轨型。
-Build tracks at more angles with familiar Create track items. Features short nodes that extend into straight runs, precise Alt angle selection, crossings, and optional Steam 'n' Rails track styles.'''
+description='''Build tracks at more angles with familiar Create track items. Features short nodes that extend into straight runs, precise Alt angle selection, crossings, and optional Steam 'n' Rails track styles.'''
 
 [[mixins]]
 config="morerailangle.mixins.json"

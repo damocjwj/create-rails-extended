@@ -2,7 +2,7 @@
 
 [Home](../../README.en.md) · [简体中文](../zh-CN/guide.md) · [FAQ](faq.md)
 
-This guide covers **Create: Rails Extended 0.1.13**. Your tool is a normal Create track item; no extra planner is required.
+This guide covers **Create: Rails Extended 0.1.14**. Your tool is a normal Create track item; no extra planner is required.
 
 ## Installation and preparation
 
@@ -158,6 +158,7 @@ The real source mod and registry ID are unchanged. Advanced debugging may still 
 Close the game and back up your world before updating. Remove the old More Rail Angle / morerailangle JAR, then install the new one: they are the same mod and must not coexist.
 
 - **0.1.11.1 → 0.1.12:** no track rebuilding is required; rebranding does not change saved track data.
+- **0.1.13 → 0.1.14:** no rebuilding required. Shape queries, destruction particles and English metadata are corrected without save changes.
 - **0.1.12 → 0.1.13:** no rebuilding required. Re-export old schematics: material or connection data missing from an old blueprint cannot be recovered automatically.
 - **0.1.10.4 → 0.1.11 / 0.1.12:** existing geometry and data are retained, with updated model layout. Back up first.
 - **0.1.9 and earlier:** no old-track migration is provided. Back up and remove added tracks in the old version before updating and rebuilding. Do not overwrite the original world as your test.

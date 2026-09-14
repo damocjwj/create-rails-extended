@@ -16,11 +16,11 @@ Create: Rails Extended and the previous More Rail Angle are the same mod with di
 
 ### Why does the ZIP from GitHub not work in the mods folder?
 
-The Source code ZIP is not an installable mod. Expand the release's Assets and download create-rails-extended-0.1.13.jar. SHA256SUMS.txt is a download checksum file, not a mod.
+The Source code ZIP is not an installable mod. Expand the release's Assets and download create-rails-extended-0.1.14.jar. SHA256SUMS.txt is a download checksum file, not a mod.
 
 ### Must I rebuild tracks after updating?
 
-No rebuilding is required from 0.1.11.1 to 0.1.12 or from 0.1.12 to 0.1.13; re-export old schematics. Versions 0.1.9 and earlier have no old-track migration: back up and remove added tracks in the old version, then update and rebuild. See [updating and backups](guide.md#updating-and-backups).
+No rebuilding is required from 0.1.11.1 to 0.1.12, from 0.1.12 to 0.1.13, or from 0.1.13 to 0.1.14; re-export old schematics. Versions 0.1.9 and earlier have no old-track migration: back up and remove added tracks in the old version, then update and rebuild. See [updating and backups](guide.md#updating-and-backups).
 
 ## Placement and angles
 

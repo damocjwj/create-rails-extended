@@ -9,7 +9,7 @@ Create: Rails Extended is a **Minecraft 1.21.1 / NeoForge** add-on for Create. U
 
 No extra planner or separate track tool: place a short node, extend an angled straight, then connect it to your existing railway.
 
-**0.1.13** improves [schematic copying and Jade identification](docs/en/guide.md#copying-schematics-0113), fixes structure-mirroring edge cases, and streamlines track picking and placement plans. [Read the release notes](docs/releases/0.1.13.md).
+**0.1.14** avoids repeated hit-shape construction when looking across added tracks, reuses Create's reduced destruction particles, and restores English mod-list metadata while preserving translations. [Read the release notes](docs/releases/0.1.14.md).
 
 ![Angled straight tracks automatically extended between connected nodes](docs/images/straight-track.png)
 
@@ -38,7 +38,7 @@ Useful for shallow-angle straight routes, differently aligned station approaches
 | Client and server | Install this add-on on both, using matching versions |
 
 1. Back up your world and install compatible NeoForge and Create versions.
-2. Download **create-rails-extended-0.1.13.jar** from [Releases](https://github.com/damocjwj/create-rails-extended/releases/latest) and put it in your instance's mods folder.
+2. Download **create-rails-extended-0.1.14.jar** from [Releases](https://github.com/damocjwj/create-rails-extended/releases/latest) and put it in your instance's mods folder.
 3. Remove the previous add-on JAR to avoid duplicates. GitHub's source-code ZIP is not the installable mod.
 4. Start the game and hold a normal Create track item.
 
@@ -69,7 +69,7 @@ A multi-axis junction cannot be selected as a connection start. Select a single-
 
 ## Current release and limitations
 
-Version 0.1.13 improves schematic materials, connections, rotation and mirroring, and displays material-aware names and icons in Jade. Picking and placement plans do less redundant work; previews still follow Create / Steam 'n' Rails, without a claim of overall FPS improvement. Short nodes, straight growth, curve ports and material rules are unchanged. Updating from 0.1.12 requires no track rebuilding.
+Version 0.1.14 reuses cached hit shapes to reduce repeated work when looking across tracks, with or without a track item, and adopts Create's reduced destruction particles. It retains the schematic and Jade improvements from 0.1.13. Geometry, interaction precision, costs, saves and protocol are unchanged. Updating from 0.1.12 or 0.1.13 requires no track rebuilding; back up first.
 
 A full release does not mean every scenario has been verified:
 

@@ -52,7 +52,7 @@ repositories {
 
 def createJar = file("libs/create-${minecraft_version}-6.0.10.jar")
 def createCompileDependencies = layout.buildDirectory.dir('create-compile-dependencies')
-def clientChecks = ['blueprintCheck', 'visualCheck', 'trackStyleCheck', 'curveLatencyCheck', 'latencyMatrix', 'performanceCheck']
+def clientChecks = ['blueprintCheck', 'visualCheck', 'trackStyleCheck', 'curveLatencyCheck', 'latencyMatrix', 'performanceCheck', 'particleCheck', 'shapeCheck']
     .findAll { project.hasProperty(it) }
 if (clientChecks.size() > 1) throw new GradleException('Run one client validation at a time: ' + clientChecks)
 if (project.hasProperty('clientCheckForceFailure') && clientChecks.empty)
@@ -78,6 +78,12 @@ neoForge {
     runs {
         client {
             client()
+            if (project.hasProperty('shapeCheck')) {
+                systemProperty 'morerailangle.shapeCheck', 'true'
+                systemProperty 'morerailangle.shapeOutput', layout.buildDirectory.file("validation/shape-${project.findProperty('shapeLabel') ?: 'current'}").get().asFile.absolutePath
+                if (project.hasProperty('shapeBaseline')) systemProperty 'morerailangle.shapeBaseline', 'true'
+            }
+            if (project.hasProperty('particleCheck')) systemProperty 'morerailangle.particleCheck', 'true'
             if (project.hasProperty('blueprintCheck')) {
                 systemProperty 'morerailangle.blueprintCheck', 'true'
             }

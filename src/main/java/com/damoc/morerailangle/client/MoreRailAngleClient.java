@@ -10,12 +10,14 @@ package com.damoc.morerailangle.client;
 
 import com.damoc.morerailangle.MoreRailAngle;
 import com.damoc.morerailangle.registry.MRAContent;
+import com.simibubi.create.content.trains.track.TrackBlock;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 
 @EventBusSubscriber(
@@ -24,6 +26,12 @@ import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
     value = Dist.CLIENT)
 public final class MoreRailAngleClient {
   private MoreRailAngleClient() {}
+
+  @SubscribeEvent
+  public static void registerBlockExtensions(RegisterClientExtensionsEvent event) {
+    // Reuse Create's reduced destroy particles and connected-track breaking overlay.
+    event.registerBlock(new TrackBlock.RenderProperties(), MRAContent.RATIONAL_TRACK_ANCHOR.get());
+  }
 
   @SubscribeEvent
   public static void registerKeys(

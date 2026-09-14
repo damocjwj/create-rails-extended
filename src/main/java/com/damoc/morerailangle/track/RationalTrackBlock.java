@@ -394,7 +394,7 @@ public class RationalTrackBlock extends TrackBlock
       BlockState state,
       CollisionContext context,
       boolean collision) {
-    VoxelShape result = net.minecraft.world.phys.shapes.Shapes.empty();
+    List<VoxelShape> components = new ArrayList<>();
     for (var vector : ((ITrackBlock) state.getBlock()).getTrackAxes(level, pos, state)) {
       var axis = RationalAxis.fromDirection(vector);
       var ranges =
@@ -402,22 +402,25 @@ public class RationalTrackBlock extends TrackBlock
               ? TrackBody.ranges(level, pos, TrackLane.from(vector))
               : TrackBody.outlineRanges(level, pos, TrackLane.from(vector));
       for (var range : ranges) {
-        var original =
-            range
-                .material()
-                .getBlock()
-                .defaultBlockState()
-                .setValue(
-                    SHAPE,
-                    axis == null
-                        ? TrackLane.from(vector).stockShape()
-                        : com.simibubi.create.content.trains.track.TrackShape.ZO);
-        var shape =
-            collision
-                ? original.getCollisionShape(level, pos, context)
-                : original.getShape(level, pos, context);
+        VoxelShape shape = null;
+        if (collision || axis == null) {
+          var original =
+              range
+                  .material()
+                  .getBlock()
+                  .defaultBlockState()
+                  .setValue(
+                      SHAPE,
+                      axis == null
+                          ? TrackLane.from(vector).stockShape()
+                          : com.simibubi.create.content.trains.track.TrackShape.ZO);
+          shape =
+              collision
+                  ? original.getCollisionShape(level, pos, context)
+                  : original.getShape(level, pos, context);
+        }
         if (axis == null) {
-          result = net.minecraft.world.phys.shapes.Shapes.or(result, shape);
+          if (!shape.isEmpty()) components.add(shape);
           continue;
         }
         if (collision && shape.isEmpty()) continue;
@@ -425,14 +428,11 @@ public class RationalTrackBlock extends TrackBlock
         double bottom = collision ? shape.bounds().minY : 0;
         double top = collision ? shape.bounds().maxY : style.height();
         var key = new ShapeKey(axis, range.span(), style.halfWidth(), bottom, top);
-        result =
-            net.minecraft.world.phys.shapes.Shapes.or(
-                result,
-                INTERACTION_SHAPES.computeIfAbsent(
-                    key, RationalTrackBlock::createInteractionShape));
+        components.add(
+            INTERACTION_SHAPES.computeIfAbsent(key, RationalTrackBlock::createInteractionShape));
       }
     }
-    return result;
+    return TrackShapeUnion.of(components);
   }
 
   @Override
