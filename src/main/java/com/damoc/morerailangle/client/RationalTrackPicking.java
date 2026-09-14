@@ -9,6 +9,7 @@
 package com.damoc.morerailangle.client;
 
 import com.damoc.morerailangle.track.*;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -50,18 +51,25 @@ public final class RationalTrackPicking {
       range = Math.min(range, eye.distanceTo(mc.hitResult.getLocation()) + 1e-5);
     }
     Vec3 end = eye.add(mc.player.getLookAngle().scale(range));
-    AABB bounds =
-        new AABB(eye, end)
-            .inflate(
-                RationalTrackGeometry.maximumReach(),
-                TrackStyle.MAX_HEIGHT,
-                RationalTrackGeometry.maximumReach());
+    // A legal packet hit is within one block of its owner centre, irrespective of model length.
+    // Traverse the ray's cells, not the volume enclosing every possible long rail model.
+    var owners = new LongOpenHashSet();
+    net.minecraft.world.level.BlockGetter.traverseBlocks(
+        eye,
+        end,
+        owners,
+        (cells, cell) -> {
+          for (BlockPos owner :
+              BlockPos.betweenClosed(cell.offset(-1, -1, -1), cell.offset(1, 1, 1)))
+            cells.add(owner.asLong());
+          return null;
+        },
+        cells -> null);
     double nearest = range * range + 1e-8;
     BlockHitResult result = null;
-    for (BlockPos pos :
-        BlockPos.betweenClosed(
-            BlockPos.containing(bounds.minX, bounds.minY, bounds.minZ),
-            BlockPos.containing(bounds.maxX, bounds.maxY, bounds.maxZ))) {
+    for (long packed : owners) {
+      BlockPos pos = BlockPos.of(packed);
+      if (!mc.level.hasChunkAt(pos)) continue;
       var state = mc.level.getBlockState(pos);
       if (!(state.getBlock() instanceof RationalTrackBlock)) continue;
       // Keep vanilla owner-block reach validation; a long model is not permission to reach farther.
@@ -91,7 +99,9 @@ public final class RationalTrackPicking {
           // Do not forge a nearer hit or relax the server check for the ends of long primitives.
           if (!validOwnerHit(pos, world)) continue;
           double distance = eye.distanceToSqr(world);
-          if (distance >= nearest) continue;
+          if (distance > nearest
+              || (distance == nearest && (result == null || !precedes(pos, result.getBlockPos()))))
+            continue;
           nearest = distance;
           result = new BlockHitResult(world, Direction.UP, pos.immutable(), false);
         }
@@ -103,6 +113,13 @@ public final class RationalTrackPicking {
         && !validOwnerHit(hit.getBlockPos(), hit.getLocation()))
       return BlockHitResult.miss(hit.getLocation(), hit.getDirection(), hit.getBlockPos());
     return result;
+  }
+
+  /** Preserve betweenClosed's x-fastest, then y, then z tie order, not hash-table order. */
+  private static boolean precedes(BlockPos a, BlockPos b) {
+    if (a.getZ() != b.getZ()) return a.getZ() < b.getZ();
+    if (a.getY() != b.getY()) return a.getY() < b.getY();
+    return a.getX() < b.getX();
   }
 
   private static boolean validOwnerHit(BlockPos pos, Vec3 point) {

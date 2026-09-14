@@ -82,6 +82,7 @@ public final class CurveLatencyCheck {
     if (!Boolean.getBoolean("morerailangle.curveLatencyCheck") || stage < 0) return;
     var mc = Minecraft.getInstance();
     try {
+      ClientValidationResult.checkInjectedFailure();
       if (stage == 0) {
         if (!(mc.screen instanceof TitleScreen)) return;
         stage = 1;
@@ -197,17 +198,16 @@ public final class CurveLatencyCheck {
           MoreRailAngle.LOGGER.info(
               "LATENCY CHECK COMPLETE (inspect trace for renderer/visual timing)");
           stage = -1;
-          mc.level.disconnect();
-          mc.disconnect();
-          mc.stop();
+          ClientValidationResult.finish(
+              mc,
+              "PASS: curve lifecycle assertions; inspect trace for renderer timing; expectVisualRecovery="
+                  + Boolean.getBoolean("morerailangle.expectVisualRecovery"));
         }
       }
     } catch (Throwable failure) {
       stage = -1;
       MoreRailAngle.LOGGER.error("LATENCY CHECK FAILED", failure);
-      if (mc.level != null) mc.level.disconnect();
-      mc.disconnect();
-      mc.stop();
+      ClientValidationResult.finish(mc, "FAIL: " + failure);
     }
   }
 

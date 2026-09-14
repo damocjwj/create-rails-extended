@@ -251,7 +251,10 @@ public class RationalTrackBlockEntity extends TrackBlockEntity {
 
   @Override
   public void transform(BlockEntity be, StructureTransform transform) {
-    if (transform.rotationAxis == null) {
+    // With no rotation, an X/Z axis marker has no geometric effect. Native TrackBlockEntity
+    // nevertheless skips those transforms entirely, including their horizontal mirror.
+    if (transform.rotationAxis == null
+        || transform.rotation == net.minecraft.world.level.block.Rotation.NONE) {
       transform =
           new StructureTransform(
               transform.offset,

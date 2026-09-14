@@ -11,15 +11,42 @@ package com.damoc.morerailangle.mixin;
 import com.damoc.morerailangle.track.RationalAxis;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.sugar.Local;
+import com.simibubi.create.content.contraptions.StructureTransform;
 import com.simibubi.create.content.trains.track.BezierConnection;
 import com.simibubi.create.content.trains.track.TrackBlockEntity;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
 /** Native structure rotation must not half-grid round a short node's irrational physical port. */
 @Mixin(value = TrackBlockEntity.class, remap = false)
 abstract class ShortCurveTransformMixin {
+  /** The stock end of a mixed curve must mirror too; native transforms skip non-Y markers. */
+  @ModifyVariable(
+      method =
+          "transform(Lnet/minecraft/world/level/block/entity/BlockEntity;Lcom/simibubi/create/content/contraptions/StructureTransform;)V",
+      at = @At("HEAD"),
+      argsOnly = true,
+      require = 1)
+  private StructureTransform mirrorMixedCurve(StructureTransform transform) {
+    if (transform.rotationAxis == Direction.Axis.Y
+        || transform.rotationAxis != null && transform.rotation != Rotation.NONE) return transform;
+    var owner = (TrackBlockEntity) (Object) this;
+    boolean mixed =
+        owner.getConnections().values().stream()
+            .anyMatch(
+                curve ->
+                    RationalAxis.fromDirection(curve.axes.getFirst()) != null
+                        || RationalAxis.fromDirection(curve.axes.getSecond()) != null);
+    return mixed
+        ? new StructureTransform(
+            transform.offset, Direction.Axis.Y, Rotation.NONE, transform.mirror)
+        : transform;
+  }
+
   @ModifyExpressionValue(
       method = "transform",
       at =

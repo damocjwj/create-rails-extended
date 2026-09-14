@@ -84,6 +84,7 @@ public final class CurveLatencyMatrix {
     if (!Boolean.getBoolean("morerailangle.latencyMatrix") || stage < 0) return;
     var mc = Minecraft.getInstance();
     try {
+      ClientValidationResult.checkInjectedFailure();
       if (stage == 0) {
         if (!(mc.screen instanceof TitleScreen)) return;
         if (mc.getOverlay() != null) return;
@@ -245,9 +246,9 @@ public final class CurveLatencyMatrix {
             if (++reloadCase == 4) {
               MoreRailAngle.LOGGER.info("LATENCY MATRIX RELOAD COMPLETE cases=4");
               stage = -1;
-              mc.level.disconnect();
-              mc.disconnect();
-              mc.stop();
+              ClientValidationResult.finish(
+                  mc,
+                  "PASS: latency matrix reload assertions; timing conclusions require trace review");
             } else stage = 10;
             break;
           }
@@ -281,9 +282,7 @@ public final class CurveLatencyMatrix {
     } catch (Throwable failure) {
       stage = -1;
       MoreRailAngle.LOGGER.error("LATENCY MATRIX FAILED", failure);
-      if (mc.level != null) mc.level.disconnect();
-      mc.disconnect();
-      mc.stop();
+      ClientValidationResult.finish(mc, "FAIL: " + failure);
     }
   }
 }

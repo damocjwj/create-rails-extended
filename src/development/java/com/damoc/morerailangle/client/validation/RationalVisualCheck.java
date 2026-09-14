@@ -113,6 +113,7 @@ public final class RationalVisualCheck {
     if (!Boolean.getBoolean("morerailangle.visualCheck") || stage < 0) return;
     Minecraft mc = Minecraft.getInstance();
     try {
+      ClientValidationResult.checkInjectedFailure();
       if (stage == 0) {
         if (!(mc.screen instanceof TitleScreen)) return;
         stage = 1;
@@ -184,9 +185,17 @@ public final class RationalVisualCheck {
                       ? "VISUAL CONTEXT CHECK PASSED: lifecycle, stock cache bypass, Ctrl and failure (not the full matrix)"
                       : "VISUAL MATRIX PASSED: actual axes, stock slopes, GUI 1/2/3/auto/narrow, lifecycle, vanilla cache bypass, Ctrl and failure");
           stage = -1;
-          mc.level.disconnect();
-          mc.disconnect();
-          mc.stop();
+          ClientValidationResult.finish(
+              mc,
+              "PASS: visual assertions; localeOnly="
+                  + LOCALE_ONLY
+                  + "; contextOnly="
+                  + CONTEXT_ONLY
+                  + "; crossingOnly="
+                  + CROSSING_ONLY
+                  + "; skippedAlt="
+                  + SKIP_LOCK
+                  + "; screenshots require separate inspection");
         }
         return;
       }
@@ -339,9 +348,7 @@ public final class RationalVisualCheck {
     } catch (Throwable failure) {
       stage = -1;
       MoreRailAngle.LOGGER.error("VISUAL CHECK FAILED", failure);
-      if (mc.level != null) mc.level.disconnect();
-      mc.disconnect();
-      mc.stop();
+      ClientValidationResult.finish(mc, "FAIL: " + failure);
     }
   }
 

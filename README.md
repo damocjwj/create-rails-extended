@@ -9,7 +9,7 @@
 
 不需要新规划器，也不用切换另一套铺轨工具：放一个短节点，接出一条斜向直线，再把它接回原有铁路。
 
-当前源码另包含 **0.1.13 本地构建**的[蓝图复制与 Jade 识别说明](docs/zh-CN/guide.md#蓝图复制0113)。此版本尚未上传正式 Release，下方正式下载仍指向已发布版本。
+**0.1.13** 新增[蓝图复制与 Jade 识别完善](docs/zh-CN/guide.md#蓝图复制0113)，修正结构镜像边界，并优化轨道拾取与放置计划。[查看本版更新说明](docs/releases/0.1.13.md)。
 
 ![相邻短节点接通后自动延长的斜向直轨](docs/images/straight-track.png)
 
@@ -38,7 +38,7 @@
 | 客户端与服务端 | 都需安装本模组，并保持相同版本 |
 
 1. 备份存档，安装对应版本的 NeoForge 和 Create。
-2. 从 [Releases](https://github.com/damocjwj/create-rails-extended/releases/latest) 下载 **create-rails-extended-0.1.12.jar**，放入游戏实例的 mods 文件夹。
+2. 从 [Releases](https://github.com/damocjwj/create-rails-extended/releases/latest) 下载 **create-rails-extended-0.1.13.jar**，放入游戏实例的 mods 文件夹。
 3. 移除本模组旧 JAR，避免重复安装；不要下载 GitHub 自动生成的源码压缩包来代替模组 JAR。
 4. 启动游戏，手持 Create 普通铁轨开始铺设。
 
@@ -69,7 +69,7 @@
 
 ## 当前版本与边界
 
-0.1.12 将预览的宽度、高度和样式交还 Create／汽鸣铁道，并恢复原版路口起点限制。既有短节点、直轨自动延长、曲线端口和材料规则保持不变。
+0.1.13 完善蓝图的材质、连接和旋转／镜像处理，并根据保存材质显示 Jade 名称与图标。拾取候选搜索与放置计划减少重复工作；预览仍沿用 Create／汽鸣铁道的样式，不宣称整体帧率提升。既有短节点、直轨自动延长、曲线端口和材料规则保持不变，从 0.1.12 更新无需重铺。
 
 正式发布不代表所有场景都已验证：
 

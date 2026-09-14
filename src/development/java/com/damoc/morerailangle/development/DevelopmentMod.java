@@ -17,6 +17,9 @@ import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 @Mod("morerailangle_development")
 public final class DevelopmentMod {
   public DevelopmentMod(IEventBus bus) {
+    bus.addListener(
+        (RegisterGameTestsEvent event) ->
+            event.register(com.damoc.morerailangle.gametest.PerformanceRegressionGameTests.class));
     bus.addListener((RegisterGameTestsEvent event) -> event.register(RationalTrackGameTests.class));
     bus.addListener(
         (RegisterGameTestsEvent event) ->

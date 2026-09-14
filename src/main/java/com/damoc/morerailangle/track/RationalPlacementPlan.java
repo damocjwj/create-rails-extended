@@ -24,7 +24,11 @@ public final class RationalPlacementPlan {
 
   private record RunKey(BlockPos origin, RationalAxis axis) {}
 
+  private record NodeKey(BlockPos pos, RationalAxis axis) {}
+
   private final Map<RunKey, List<BlockPos>> runs = new LinkedHashMap<>();
+  private final Map<NodeKey, Integer> addedDirections = new HashMap<>();
+  private final Map<RunKey, List<BlockPos>> pavingRuns = new HashMap<>();
   private final BezierConnection curve;
   private TrackMaterial placementMaterial = TrackMaterial.ANDESITE;
   private int extraCost;
@@ -58,15 +62,16 @@ public final class RationalPlacementPlan {
   public void captureCosts(Level level) {
     extraCost = 0;
     links.clear();
+    addedDirections.clear();
+    pavingRuns.clear();
     overlays.forEach(
         (pos, axes) -> {
-          if (!level.getBlockState(pos).canBeReplaced())
-            extraCost +=
-                (int)
-                    axes.stream()
-                        .filter(a -> !TrackOverlay.lanes(level, pos).containsKey(a))
-                        .count();
-          else extraCost += Math.max(0, axes.size() - 1);
+          if (!level.getBlockState(pos).canBeReplaced()) {
+            // Read the existing lanes once per owner, not once per overlaid axis. This snapshot
+            // belongs only to this capture; actual placement must read the world again.
+            var present = TrackOverlay.lanes(level, pos);
+            extraCost += (int) axes.stream().filter(a -> !present.containsKey(a)).count();
+          } else extraCost += Math.max(0, axes.size() - 1);
         });
     for (var entry : overlays.entrySet())
       for (var lane : entry.getValue())
@@ -84,18 +89,36 @@ public final class RationalPlacementPlan {
           var link = new Link(a, b, axis);
           var be = RationalTrackBlock.getAnchor(level, a);
           if (be != null && be.straightLinks().containsKey(b)) continue;
-          if (links.add(link)) extraCost += axis.cost() - 1;
+          if (links.add(link)) {
+            extraCost += axis.cost() - 1;
+            int direction = Vec3.atLowerCornerOf(b.subtract(a)).dot(axis.vector()) < 0 ? 1 : 2;
+            addedDirections.merge(new NodeKey(a, axis), direction, (x, y) -> x | y);
+            // The peer grows in the opposite direction (negative = 1, positive = 2).
+            addedDirections.merge(new NodeKey(b, axis), direction ^ 3, (x, y) -> x | y);
+          }
         }
+  }
+
+  private List<BlockPos> pavingNodes(RunKey key) {
+    // Resolve at most two runs, and only when paving is actually requested. Keep the original
+    // ordered expansion, including old end neighbors, so TrackPaver visits exactly the same cells.
+    return pavingRuns.computeIfAbsent(
+        key,
+        run -> {
+          var nodes = new LinkedHashSet<>(runs.getOrDefault(run, List.of()));
+          for (var link : links)
+            if (link.axis == run.axis
+                && (nodes.contains(link.first) || nodes.contains(link.second))) {
+              nodes.add(link.first);
+              nodes.add(link.second);
+            }
+          return List.copyOf(nodes);
+        });
   }
 
   public RationalTrackGeometry.Span spanAt(Level level, BlockPos pos, RationalAxis axis) {
     int mask = RationalStraightLinks.mask(level, pos, axis);
-    for (var link : links) {
-      BlockPos peer =
-          link.first.equals(pos) ? link.second : link.second.equals(pos) ? link.first : null;
-      if (peer != null && link.axis == axis)
-        mask |= Vec3.atLowerCornerOf(peer.subtract(pos)).dot(axis.vector()) < 0 ? 1 : 2;
-    }
+    mask |= addedDirections.getOrDefault(new NodeKey(pos, axis), 0);
     return RationalTrackGeometry.span(axis, mask);
   }
 
@@ -247,25 +270,16 @@ public final class RationalPlacementPlan {
       Set<BlockPos> visited,
       TrackMaterial material) {
     int cost = 0;
-    var nodes = new LinkedHashSet<>(runs.getOrDefault(new RunKey(origin, axis), List.of()));
+    var key = new RunKey(origin, axis);
+    var nodes = pavingNodes(key);
     // A placed run can join a pre-existing node just beyond its requested end.
     // Pave that node's newly grown half as well; the native visited set prevents duplicate charges.
-    for (var link : links)
-      if (link.axis == axis && (nodes.contains(link.first) || nodes.contains(link.second))) {
-        nodes.add(link.first);
-        nodes.add(link.second);
-      }
     for (BlockPos pos : nodes) {
       // Sampling only: never registered, rendered, saved or charged as bridges.
       Vec3 up = new Vec3(0, 1, 0);
       var span = spanAt(level, pos, axis);
       if (!overlays.getOrDefault(pos, Set.of()).contains(TrackLane.of(axis))) {
-        int grown = 0;
-        for (var link : links)
-          if (link.axis == axis && (link.first.equals(pos) || link.second.equals(pos))) {
-            var peer = link.first.equals(pos) ? link.second : link.first;
-            grown |= Vec3.atLowerCornerOf(peer.subtract(pos)).dot(axis.vector()) < 0 ? 1 : 2;
-          }
+        int grown = addedDirections.getOrDefault(new NodeKey(pos, axis), 0);
         span = RationalTrackGeometry.span(axis, grown);
       }
       var sample =

@@ -59,6 +59,7 @@ public final class TrackStyleVisualCheck {
     if (!Boolean.getBoolean("morerailangle.trackStyleCheck") || stage < 0) return;
     var mc = Minecraft.getInstance();
     try {
+      ClientValidationResult.checkInjectedFailure();
       if (stage == 0) {
         if (!(mc.screen instanceof TitleScreen)) return;
         if (mc.getOverlay() != null) return;
@@ -310,9 +311,11 @@ public final class TrackStyleVisualCheck {
                 "TRACK STYLE HUD MATRIX COMPLETE language={} scales=1,2,3,auto,narrow",
                 mc.options.languageCode);
             stage = -1;
-            mc.level.disconnect();
-            mc.disconnect();
-            mc.stop();
+            ClientValidationResult.finish(
+                mc,
+                "PASS: track style assertions; resourceReload="
+                    + !Boolean.getBoolean("morerailangle.skipStyleReload")
+                    + "; screenshots require separate inspection");
             break;
           }
           int[] scales = {1, 2, 3, 0, 2};
@@ -326,9 +329,7 @@ public final class TrackStyleVisualCheck {
     } catch (Throwable failure) {
       stage = -1;
       MoreRailAngle.LOGGER.error("TRACK STYLE VISUAL FAILED", failure);
-      if (mc.level != null) mc.level.disconnect();
-      mc.disconnect();
-      mc.stop();
+      ClientValidationResult.finish(mc, "FAIL: " + failure);
     }
   }
 

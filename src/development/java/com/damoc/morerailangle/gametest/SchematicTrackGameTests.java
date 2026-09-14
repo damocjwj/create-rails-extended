@@ -266,6 +266,136 @@ public final class SchematicTrackGameTests {
     h.succeed();
   }
 
+  @GameTest(templateNamespace = "minecraft", template = TEMPLATE, batch = "schematicMirror")
+  public static void pureMirrorAxisMarkersKeepAllNodeDataTogether(GameTestHelper h) {
+    var position = new BlockPos(-36000, 80, -36000);
+    var markers =
+        Arrays.asList(
+            null,
+            net.minecraft.core.Direction.Axis.X,
+            net.minecraft.core.Direction.Axis.Y,
+            net.minecraft.core.Direction.Axis.Z);
+    for (var axis : RationalAxis.values()) {
+      var original = node(h, position, axis);
+      var peer = axis.offset(position, 1, position.getY());
+      node(h, peer, axis);
+      RationalStraightLinks.connect(h.getLevel(), position, peer, TrackMaterial.ANDESITE);
+      var stockLane = new TrackLane(1, 0);
+      var alternate = TrackStyleGameTests.materials().getLast();
+      original.addLane(stockLane, alternate);
+      var saved = original.saveWithFullMetadata(h.getLevel().registryAccess());
+      for (var marker : markers)
+        for (var mirror : List.of(Mirror.FRONT_BACK, Mirror.LEFT_RIGHT)) {
+          var copy =
+              (RationalTrackBlockEntity)
+                  BlockEntity.loadStatic(
+                      position,
+                      original.getBlockState(),
+                      saved.copy(),
+                      h.getLevel().registryAccess());
+          var curvePeer = position.offset(12, 0, 24);
+          var start = RationalTrackGeometry.corePort(position, axis.unit(1));
+          var stockDirection = new net.minecraft.world.phys.Vec3(0, 0, -1);
+          var end = RationalTrackGeometry.corePort(curvePeer, stockDirection);
+          var curve =
+              new BezierConnection(
+                  net.createmod.catnip.data.Couple.create(position, curvePeer),
+                  net.createmod.catnip.data.Couple.create(start, end),
+                  net.createmod.catnip.data.Couple.create(axis.unit(1), stockDirection),
+                  net.createmod.catnip.data.Couple.create(
+                      new net.minecraft.world.phys.Vec3(0, 1, 0),
+                      new net.minecraft.world.phys.Vec3(0, 1, 0)),
+                  true,
+                  false,
+                  TrackMaterial.ANDESITE);
+          copy.getConnections().put(curvePeer, curve);
+          // Exercise the native entity on the other end as well, not only our subclass.
+          var stock =
+              new TrackBlockEntity(
+                  com.simibubi.create.AllBlockEntityTypes.TRACK.get(),
+                  curvePeer,
+                  com.simibubi.create.AllBlocks.TRACK
+                      .getDefaultState()
+                      .setValue(TrackBlock.HAS_BE, true));
+          stock.getConnections().put(position, curve.secondary());
+          var transform =
+              new com.simibubi.create.content.contraptions.StructureTransform(
+                  BlockPos.ZERO, marker, Rotation.NONE, mirror);
+          copy.setBlockState(transform.apply(copy.getBlockState()));
+          transform.apply(copy);
+          stock.setBlockState(transform.apply(stock.getBlockState()));
+          transform.apply(stock);
+          var expected = axis.mirror(mirror);
+          String context = axis + "/" + marker + "/" + mirror;
+          h.assertTrue(
+              copy.getBlockState().getValue(RationalTrackBlock.AXIS) == expected
+                  && copy.lanes().keySet().equals(Set.of(TrackLane.of(expected), stockLane))
+                  && copy.material(stockLane) == alternate,
+              "Mirror lane/state/material mismatch: " + context);
+          var delta = peer.subtract(position);
+          var mirroredPeer =
+              position.offset(
+                  mirror == Mirror.FRONT_BACK ? -delta.getX() : delta.getX(),
+                  0,
+                  mirror == Mirror.LEFT_RIGHT ? -delta.getZ() : delta.getZ());
+          h.assertTrue(
+              copy.straightLinks().size() == 1
+                  && copy.straightLinks().get(mirroredPeer) == TrackMaterial.ANDESITE,
+              "Mirror skipped or duplicated straight link: " + context);
+          var pivot = net.minecraft.world.phys.Vec3.atCenterOf(position);
+          var startOffset = start.subtract(pivot);
+          var expectedStart =
+              pivot.add(
+                  mirror == Mirror.FRONT_BACK ? -startOffset.x : startOffset.x,
+                  startOffset.y,
+                  mirror == Mirror.LEFT_RIGHT ? -startOffset.z : startOffset.z);
+          var transformedCurve = copy.getConnections().values().iterator().next();
+          h.assertTrue(
+              transformedCurve.starts.getFirst().distanceToSqr(expectedStart) < 1e-10,
+              "Mirror skipped/rounded short curve port: " + context);
+          var stockPivot = net.minecraft.world.phys.Vec3.atCenterOf(curvePeer);
+          var stockOffset = end.subtract(stockPivot);
+          var expectedStockStart =
+              stockPivot.add(
+                  mirror == Mirror.FRONT_BACK ? -stockOffset.x : stockOffset.x,
+                  stockOffset.y,
+                  mirror == Mirror.LEFT_RIGHT ? -stockOffset.z : stockOffset.z);
+          h.assertTrue(
+              stock
+                      .getConnections()
+                      .values()
+                      .iterator()
+                      .next()
+                      .starts
+                      .getFirst()
+                      .distanceToSqr(expectedStockStart)
+                  < 1e-10,
+              "Stock end of mixed curve did not mirror: " + context);
+          copy.setBlockState(transform.apply(copy.getBlockState()));
+          transform.apply(copy);
+          h.assertTrue(
+              copy.lanes().equals(original.lanes())
+                  && copy.straightLinks().equals(original.straightLinks())
+                  && copy.getConnections().get(curvePeer).starts.getFirst().distanceToSqr(start)
+                      < 1e-10,
+              "Double mirror did not restore data: " + context);
+          var restored =
+              (RationalTrackBlockEntity)
+                  BlockEntity.loadStatic(
+                      position,
+                      copy.getBlockState(),
+                      copy.saveWithFullMetadata(h.getLevel().registryAccess()),
+                      h.getLevel().registryAccess());
+          h.assertTrue(
+              restored.lanes().equals(copy.lanes())
+                  && restored.straightLinks().equals(copy.straightLinks()),
+              "Mirror data diverged after NBT reload: " + context);
+        }
+      h.getLevel().removeBlock(peer, false);
+    }
+    h.succeed();
+  }
+
   @GameTest(
       templateNamespace = "minecraft",
       template = TEMPLATE,

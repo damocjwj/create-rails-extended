@@ -52,6 +52,13 @@ repositories {
 
 def createJar = file("libs/create-${minecraft_version}-6.0.10.jar")
 def createCompileDependencies = layout.buildDirectory.dir('create-compile-dependencies')
+def clientChecks = ['blueprintCheck', 'visualCheck', 'trackStyleCheck', 'curveLatencyCheck', 'latencyMatrix', 'performanceCheck']
+    .findAll { project.hasProperty(it) }
+if (clientChecks.size() > 1) throw new GradleException('Run one client validation at a time: ' + clientChecks)
+if (project.hasProperty('clientCheckForceFailure') && clientChecks.empty)
+    throw new GradleException('clientCheckForceFailure requires a client validation mode')
+def clientCheckRunId = UUID.randomUUID().toString()
+def clientCheckResult = layout.buildDirectory.file("validation/client-${clientChecks ? clientChecks.first() : 'inactive'}.txt")
 def extractCreateCompileDependencies = tasks.register('extractCreateCompileDependencies', Copy) {
     from zipTree(createJar)
     include 'META-INF/jarjar/*.jar'
@@ -73,7 +80,15 @@ neoForge {
             client()
             if (project.hasProperty('blueprintCheck')) {
                 systemProperty 'morerailangle.blueprintCheck', 'true'
-                systemProperty 'morerailangle.blueprintCheckResult', layout.buildDirectory.file('validation/0.1.13-client-result.txt').get().asFile.absolutePath
+            }
+            if (!clientChecks.empty) {
+                systemProperty 'morerailangle.clientCheckResult', clientCheckResult.get().asFile.absolutePath
+                systemProperty 'morerailangle.clientCheckRunId', clientCheckRunId
+                if (project.hasProperty('clientCheckForceFailure')) systemProperty 'morerailangle.clientCheckForceFailure', 'true'
+            }
+            if (project.hasProperty('performanceCheck')) {
+                systemProperty 'morerailangle.performanceCheck', 'true'
+                systemProperty 'morerailangle.performanceOutput', layout.buildDirectory.file("validation/performance-${project.findProperty('performanceLabel') ?: 'current'}").get().asFile.absolutePath
             }
             systemProperty 'neoforge.enabledGameTestNamespaces', mod_id
             if (project.hasProperty('visualCheck')) systemProperty 'morerailangle.visualCheck', 'true'
@@ -131,11 +146,12 @@ tasks.register('verifyReleaseContents') {
 tasks.named('check') { dependsOn 'verifyReleaseContents', 'compileDevelopmentJava' }
 
 tasks.named('runClient') {
-    if (project.hasProperty('blueprintCheck')) {
-        doFirst { layout.buildDirectory.file('validation/0.1.13-client-result.txt').get().asFile.delete() }
+    if (!clientChecks.empty) {
+        timeout = java.time.Duration.ofMinutes(10)
+        doFirst { java.nio.file.Files.deleteIfExists(clientCheckResult.get().asFile.toPath()) }
         doLast {
-            def result = layout.buildDirectory.file('validation/0.1.13-client-result.txt').get().asFile
-            if (!result.exists() || !result.text.startsWith('PASS:'))
+            def result = clientCheckResult.get().asFile
+            if (!result.exists() || !result.getText('UTF-8').startsWith(clientCheckRunId + '\nPASS:'))
                 throw new GradleException('Client validation did not report success: ' + (result.exists() ? result.text : 'no result'))
         }
     }

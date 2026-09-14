@@ -45,6 +45,7 @@ public final class BlueprintJadeCheck {
     if (!Boolean.getBoolean("morerailangle.blueprintCheck") || stage < 0) return;
     var mc = Minecraft.getInstance();
     try {
+      ClientValidationResult.checkInjectedFailure();
       if (stage == 0) {
         if (!(mc.screen instanceof TitleScreen) || mc.getOverlay() != null) return;
         String language = System.getProperty("morerailangle.visualLanguage", "zh_cn");
@@ -380,15 +381,6 @@ public final class BlueprintJadeCheck {
 
   private static void finish(Minecraft mc, String result) {
     stage = -1;
-    try {
-      var path = java.nio.file.Path.of(System.getProperty("morerailangle.blueprintCheckResult"));
-      java.nio.file.Files.createDirectories(path.getParent());
-      java.nio.file.Files.writeString(path, result);
-    } catch (java.io.IOException e) {
-      throw new IllegalStateException(e);
-    }
-    if (mc.level != null) mc.level.disconnect();
-    mc.disconnect();
-    mc.stop();
+    ClientValidationResult.finish(mc, result);
   }
 }

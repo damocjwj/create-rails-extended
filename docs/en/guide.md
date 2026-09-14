@@ -2,7 +2,7 @@
 
 [Home](../../README.en.md) · [简体中文](../zh-CN/guide.md) · [FAQ](faq.md)
 
-This guide covers **Create: Rails Extended 0.1.13**, a local build not yet released on GitHub. Your tool is a normal Create track item; no extra planner is required.
+This guide covers **Create: Rails Extended 0.1.13**. Your tool is a normal Create track item; no extra planner is required.
 
 ## Installation and preparation
 
