@@ -1,5 +1,6 @@
 {
   "block.morerailangle.rational_track_anchor": "整数比例轨道节点",
+  "block.morerailangle.generic_crossing": "通用渡线",
   "message.morerailangle.invalid": "无法在此处铺设轨道",
   "message.morerailangle.horizontal_angle": "水平角度",
   "message.morerailangle.mode.auto": "自动",

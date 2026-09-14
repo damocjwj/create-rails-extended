@@ -1,5 +1,6 @@
 {
   "block.morerailangle.rational_track_anchor": "Rational Track Node",
+  "block.morerailangle.generic_crossing": "Generic Crossing",
   "message.morerailangle.invalid": "Cannot place track here",
   "message.morerailangle.horizontal_angle": "Horizontal angle",
   "message.morerailangle.mode.auto": "Auto",

@@ -44,6 +44,7 @@ spotless {
 }
 
 repositories {
+    maven { url = 'https://api.modrinth.com/maven' }
     maven { url = 'https://maven.createmod.net' }
     maven { url = 'https://maven.tterrag.com' }
     maven { url = 'https://maven.neoforged.net/releases' }
@@ -70,6 +71,10 @@ neoForge {
     runs {
         client {
             client()
+            if (project.hasProperty('blueprintCheck')) {
+                systemProperty 'morerailangle.blueprintCheck', 'true'
+                systemProperty 'morerailangle.blueprintCheckResult', layout.buildDirectory.file('validation/0.1.13-client-result.txt').get().asFile.absolutePath
+            }
             systemProperty 'neoforge.enabledGameTestNamespaces', mod_id
             if (project.hasProperty('visualCheck')) systemProperty 'morerailangle.visualCheck', 'true'
         }
@@ -125,6 +130,17 @@ tasks.register('verifyReleaseContents') {
 }
 tasks.named('check') { dependsOn 'verifyReleaseContents', 'compileDevelopmentJava' }
 
+tasks.named('runClient') {
+    if (project.hasProperty('blueprintCheck')) {
+        doFirst { layout.buildDirectory.file('validation/0.1.13-client-result.txt').get().asFile.delete() }
+        doLast {
+            def result = layout.buildDirectory.file('validation/0.1.13-client-result.txt').get().asFile
+            if (!result.exists() || !result.text.startsWith('PASS:'))
+                throw new GradleException('Client validation did not report success: ' + (result.exists() ? result.text : 'no result'))
+        }
+    }
+}
+
 // The retired visual refresh is available only as an opt-in development A/B baseline.
 tasks.named('processDevelopmentResources') {
     inputs.property 'baselineStockVisualRefresh', project.hasProperty('baselineStockVisualRefresh')
@@ -155,11 +171,14 @@ configurations {
 }
 
 dependencies {
+    compileOnly 'maven.modrinth:jade:eYz2YBGT'
     implementation files(createJar)
     compileOnly fileTree(createCompileDependencies) { include '*.jar' }
     localRuntime files(createJar)
     // Optional local integration fixture, never bundled into the distributable mod.
     if (project.hasProperty('railwaysJar')) localRuntime files(project.property('railwaysJar'))
+    if (project.hasProperty('jade')) localRuntime 'maven.modrinth:jade:eYz2YBGT'
+    if (project.hasProperty('jadeAddonsJar')) localRuntime files(project.property('jadeAddonsJar'))
 
     testImplementation platform('org.junit:junit-bom:5.11.4')
     testImplementation 'org.junit.jupiter:junit-jupiter'

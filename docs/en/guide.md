@@ -2,7 +2,7 @@
 
 [Home](../../README.en.md) · [简体中文](../zh-CN/guide.md) · [FAQ](faq.md)
 
-This guide covers **Create: Rails Extended 0.1.12**. Your tool is a normal Create track item; no extra planner is required.
+This guide covers **Create: Rails Extended 0.1.13**, a local build not yet released on GitHub. Your tool is a normal Create track item; no extra planner is required.
 
 ## Installation and preparation
 
@@ -136,11 +136,29 @@ Monorail's green preview lines may be wider than the beam model. This add-on fol
 - Empty blocks between nodes have no persistent placeholder protection. Other blocks can still be placed into a track later.
 - An isolated node can remain in the world and be extended, but connect it into an actual route before using stations, signals or trains.
 
+## Copying schematics (0.1.13)
+
+Select and save an area with Create's Schematic and Quill, then deploy, horizontally rotate or mirror it using Create's controls. Use creative instant printing or a Schematicannon; no extra tool is needed.
+
+- **Select both endpoint nodes of every connection you want to keep.** Straight links require both endpoints inside the selection. Selecting just one creates a short node, not an extension into the old railway outside the selection.
+- Curves involving this mod's nodes also require both complete endpoints. Curves are kept whole, not clipped at the selection boundary; the middle of a curve may extend outside that boundary.
+- Each axis retains its material, including mixed crossings. Supply the corresponding regular track items, not a technical node item.
+- The material table above still applies. A two-way straight link is charged once; identical existing tracks are not charged again. If only one endpoint is new, it pays for the missing link. Curves and girders use Create's costs.
+- Refill missing materials and resume through Create's cannon controls. Replacement settings, incompatible targets and world borders can still cause skipped positions. Finishing a print does not guarantee that every requested track was placed.
+- Check joints, materials and signal sections before operating trains. Tracks outside the selection and the original world's train-occupancy state are not copied. Multiplayer and full train operations still require scenario-specific validation.
+
+## Jade names and icons (optional)
+
+Single-material nodes, including same-material crossings, display the saved track material's name and item icon. This includes wide, narrow, monorail and phantom tracks. Mixed-material or mixed-style crossings display a fixed **Generic Crossing** title, without switching with the view angle or using one component track's icon for the whole crossing.
+
+The real source mod and registry ID are unchanged. Advanced debugging may still show `morerailangle:rational_track_anchor`; that is expected. Before material data arrives, Jade keeps the default title rather than guessing. Jade is optional; the checked baseline is 15.10.6, including coexistence with Jade Addons 6.0.1.
+
 ## Updating and backups
 
 Close the game and back up your world before updating. Remove the old More Rail Angle / morerailangle JAR, then install the new one: they are the same mod and must not coexist.
 
 - **0.1.11.1 → 0.1.12:** no track rebuilding is required; rebranding does not change saved track data.
+- **0.1.12 → 0.1.13:** no rebuilding required. Re-export old schematics: material or connection data missing from an old blueprint cannot be recovered automatically.
 - **0.1.10.4 → 0.1.11 / 0.1.12:** existing geometry and data are retained, with updated model layout. Back up first.
 - **0.1.9 and earlier:** no old-track migration is provided. Back up and remove added tracks in the old version before updating and rebuilding. Do not overwrite the original world as your test.
 

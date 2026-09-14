@@ -4,6 +4,9 @@
   "package": "com.damoc.morerailangle.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "SchematicannonMaterialMixin",
+    "SchematicPrinterMixin",
+    "SchematicExportMixin",
     "LaneLocationMixin",
     "TrackLanePropagationMixin",
     "TrackGraphIntersectionMixin",
@@ -28,6 +31,7 @@
     "TrackPlacementMixin"
   ],
   "client": [
+    "SchematicPreviewMixin",
     "ClientPlacementConfirmationMixin",
     "TrackPlacementClientMixin",
     "TrackBlockOutlineMixin"

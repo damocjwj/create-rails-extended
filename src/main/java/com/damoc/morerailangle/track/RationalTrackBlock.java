@@ -44,7 +44,8 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
-public class RationalTrackBlock extends TrackBlock {
+public class RationalTrackBlock extends TrackBlock
+    implements com.simibubi.create.api.schematic.state.SchematicStateFilter {
   public static final EnumProperty<RationalAxis> AXIS =
       EnumProperty.create("rational_axis", RationalAxis.class);
 
@@ -80,6 +81,13 @@ public class RationalTrackBlock extends TrackBlock {
   @Override
   public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
     return new RationalTrackBlockEntity(pos, state);
+  }
+
+  @Override
+  public BlockState filterStates(BlockEntity existing, BlockState state) {
+    // Upstream can strip an optional curve/casing BE from a straight. Our carrier is never
+    // optional.
+    return state.setValue(HAS_BE, true);
   }
 
   @Override
@@ -320,9 +328,13 @@ public class RationalTrackBlock extends TrackBlock {
   @Override
   public void setPlacedBy(
       Level level, BlockPos pos, BlockState state, LivingEntity placer, ItemStack stack) {
-    if (level.getBlockEntity(pos) instanceof RationalTrackBlockEntity anchor)
+    if (level.getBlockEntity(pos) instanceof RationalTrackBlockEntity anchor
+        && !anchor.hasRestoredTrackData())
       anchor.setBaseMaterial(TrackMaterial.fromItem(stack.getItem()));
     super.setPlacedBy(level, pos, state, placer, stack);
+    if (level.getBlockEntity(pos) instanceof RationalTrackBlockEntity anchor
+        && anchor.hasRestoredTrackData())
+      com.damoc.morerailangle.schematic.TrackSchematicData.restorePrintedLinks(anchor);
   }
 
   @Override
@@ -332,6 +344,14 @@ public class RationalTrackBlock extends TrackBlock {
       return anchor.lanes().values().stream().map(m -> m.asStack().copyWithCount(1)).toList();
     }
     return List.of(TrackMaterial.ANDESITE.asStack().copyWithCount(1));
+  }
+
+  @Override
+  public com.simibubi.create.content.schematics.requirement.ItemRequirement getRequiredItems(
+      BlockState state, BlockEntity blockEntity) {
+    return blockEntity instanceof RationalTrackBlockEntity anchor
+        ? com.damoc.morerailangle.schematic.TrackSchematicData.requirement(anchor, null)
+        : com.simibubi.create.content.schematics.requirement.ItemRequirement.INVALID;
   }
 
   public static @Nullable RationalTrackBlockEntity getAnchor(LevelAccessor level, BlockPos pos) {
@@ -418,6 +438,8 @@ public class RationalTrackBlock extends TrackBlock {
   @Override
   public void onRemove(
       BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
+    // A change to the inherited turn flag is not removal of this permanent multi-lane carrier.
+    if (next.is(this)) return;
     if (state.getBlock() != next.getBlock()
         && !level.isClientSide
         && level.getBlockEntity(pos) instanceof RationalTrackBlockEntity be)

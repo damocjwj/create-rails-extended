@@ -9,6 +9,8 @@ Create: Rails Extended is a **Minecraft 1.21.1 / NeoForge** add-on for Create. U
 
 No extra planner or separate track tool: place a short node, extend an angled straight, then connect it to your existing railway.
 
+The current source also includes a **0.1.13 local build**; see [schematic copying and Jade identification](docs/en/guide.md#copying-schematics-0113). This version has not been uploaded as a Release. The download link below still points to the published version.
+
 ![Angled straight tracks automatically extended between connected nodes](docs/images/straight-track.png)
 
 *Actual gameplay: adjacent nodes at the same angle extend to fill the straight connection between them.*

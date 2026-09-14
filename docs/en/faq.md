@@ -1,5 +1,7 @@
 # Frequently asked questions
 
+For 0.1.13 schematic selection boundaries and Jade track names, see the [updated player guide](guide.md#copying-schematics-0113). The underlying registry ID remains `morerailangle:rational_track_anchor`; displaying a material's name does not change the real block or its source mod.
+
 [Home](../../README.en.md) · [Player guide](guide.md) · [简体中文](../zh-CN/faq.md)
 
 ## Installation and updates

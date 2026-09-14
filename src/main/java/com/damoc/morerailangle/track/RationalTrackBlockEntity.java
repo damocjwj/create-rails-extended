@@ -36,6 +36,16 @@ public class RationalTrackBlockEntity extends TrackBlockEntity {
   private static final String BASE_MATERIAL_KEY = "BaseMaterial";
   private ResourceLocation baseMaterial = TrackMaterial.ANDESITE.id;
   private final Map<TrackLane, TrackMaterial> lanes = new LinkedHashMap<>();
+  private boolean restoredTrackData;
+  private boolean knownTrackMaterials = true;
+
+  public boolean hasRestoredTrackData() {
+    return restoredTrackData;
+  }
+
+  public boolean hasDisplayTrackData() {
+    return restoredTrackData && knownTrackMaterials;
+  }
 
   public Map<TrackLane, TrackMaterial> lanes() {
     return Collections.unmodifiableMap(lanes);
@@ -81,6 +91,13 @@ public class RationalTrackBlockEntity extends TrackBlockEntity {
     straightLinks.clear();
   }
 
+  public void retainSchematicLinks(java.util.Set<BlockPos> retained) {
+    if (!(level instanceof net.createmod.catnip.levelWrappers.SchematicLevel))
+      throw new IllegalStateException(
+          "Blueprint sanitization requires a temporary schematic level");
+    straightLinks.keySet().retainAll(retained);
+  }
+
   private void initializeDefaultLane() {
     if (lanes.isEmpty())
       lanes.put(TrackLane.of(getBlockState().getValue(RationalTrackBlock.AXIS)), getBaseMaterial());
@@ -115,6 +132,13 @@ public class RationalTrackBlockEntity extends TrackBlockEntity {
   }
 
   @Override
+  public void initialize() {
+    super.initialize();
+    if (restoredTrackData)
+      com.damoc.morerailangle.schematic.TrackSchematicData.restorePrintedLinks(this);
+  }
+
+  @Override
   @OnlyIn(Dist.CLIENT)
   public AABB getRenderBoundingBox() {
     var result = super.getRenderBoundingBox();
@@ -144,6 +168,23 @@ public class RationalTrackBlockEntity extends TrackBlockEntity {
   @Override
   protected void write(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
     super.write(tag, registries, clientPacket);
+    writeTrackData(tag);
+  }
+
+  @Override
+  public void writeSafe(CompoundTag tag, HolderLookup.Provider registries) {
+    super.writeSafe(tag, registries);
+    // BlockHelper constructs an incoming BE by this id before invoking IMergeableBE.accept.
+    // Without it, the native fallback loads over the existing BE and discards its materials.
+    tag.putString(
+        "id",
+        net.minecraft.core.registries.BuiltInRegistries.BLOCK_ENTITY_TYPE
+            .getKey(getType())
+            .toString());
+    writeTrackData(tag);
+  }
+
+  private void writeTrackData(CompoundTag tag) {
     tag.putString(BASE_MATERIAL_KEY, baseMaterial.toString());
     var laneTags = new ListTag();
     lanes()
@@ -169,14 +210,19 @@ public class RationalTrackBlockEntity extends TrackBlockEntity {
   @Override
   protected void read(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
     super.read(tag, registries, clientPacket);
+    restoredTrackData = tag.contains("Lanes", 9) || tag.contains(BASE_MATERIAL_KEY, 8);
+    knownTrackMaterials = restoredTrackData;
     lanes.clear();
     if (tag.contains(BASE_MATERIAL_KEY)) {
       ResourceLocation parsed = ResourceLocation.tryParse(tag.getString(BASE_MATERIAL_KEY));
       baseMaterial = parsed == null ? TrackMaterial.ANDESITE.id : parsed;
+      knownTrackMaterials &= parsed != null && TrackMaterial.ALL.containsKey(parsed);
     }
     var laneTags = tag.getList("Lanes", 10);
     for (int i = 0; i < laneTags.size(); i++) {
       var saved = laneTags.getCompound(i);
+      var materialId = ResourceLocation.tryParse(saved.getString("Material"));
+      knownTrackMaterials &= materialId != null && TrackMaterial.ALL.containsKey(materialId);
       var axis = TrackLane.byId(saved.getInt("Axis"));
       if (axis != null) lanes.put(axis, TrackMaterial.deserialize(saved.getString("Material")));
     }
@@ -193,18 +239,35 @@ public class RationalTrackBlockEntity extends TrackBlockEntity {
         straightLinks.put(peer, TrackMaterial.deserialize(link.getString("Material")));
     }
     if (clientPacket) RationalPreviewCache.worldRevision++;
+    // Optional upstream casing readers can clear HAS_BE. Restore our permanent-carrier invariant
+    // after they finish; onRemove deliberately retains this BE during that flag-only transition.
+    if (level != null && level.getBlockEntity(worldPosition) == this) {
+      var state = level.getBlockState(worldPosition);
+      if (state.getBlock() instanceof RationalTrackBlock
+          && !state.getValue(RationalTrackBlock.HAS_BE))
+        level.setBlock(worldPosition, state.setValue(RationalTrackBlock.HAS_BE, true), 2);
+    }
   }
 
   @Override
   public void transform(BlockEntity be, StructureTransform transform) {
+    if (transform.rotationAxis == null) {
+      transform =
+          new StructureTransform(
+              transform.offset,
+              Direction.Axis.Y,
+              net.minecraft.world.level.block.Rotation.NONE,
+              transform.mirror);
+    }
     super.transform(be, transform);
     if (transform.rotationAxis != Direction.Axis.Y) return;
+    final var horizontalTransform = transform;
     var rotatedLanes = new LinkedHashMap<TrackLane, TrackMaterial>();
     lanes()
         .forEach(
             (lane, material) ->
                 rotatedLanes.put(
-                    TrackLane.from(transform.applyWithoutOffsetUncentered(lane.vector())),
+                    TrackLane.from(horizontalTransform.applyWithoutOffsetUncentered(lane.vector())),
                     material));
     lanes.clear();
     lanes.putAll(rotatedLanes);
@@ -215,11 +278,24 @@ public class RationalTrackBlockEntity extends TrackBlockEntity {
           var target =
               BlockPos.containing(
                   Vec3.atCenterOf(worldPosition)
-                      .add(transform.applyWithoutOffsetUncentered(delta)));
+                      .add(horizontalTransform.applyWithoutOffsetUncentered(delta)));
           rotated.put(target, material);
         });
     straightLinks.clear();
     straightLinks.putAll(rotated);
+  }
+
+  @Override
+  public void accept(BlockEntity incoming) {
+    if (!(incoming instanceof RationalTrackBlockEntity other)) return;
+    if (!com.damoc.morerailangle.schematic.TrackSchematicData.compatible(this, other)) return;
+    other.lanes().forEach(lanes::putIfAbsent);
+    other.straightLinks().forEach(straightLinks::putIfAbsent);
+    other.getConnections().forEach(getConnections()::putIfAbsent);
+    restoredTrackData = true;
+    com.damoc.morerailangle.schematic.TrackSchematicData.restorePrintedLinks(this);
+    notifyUpdate();
+    if (level != null) level.scheduleTick(worldPosition, getBlockState().getBlock(), 1);
   }
 
   @Override
