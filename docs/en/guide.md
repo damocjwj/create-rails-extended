@@ -1,8 +1,10 @@
 # Player guide
 
-[Home](../../README.en.md) · [简体中文](../zh-CN/guide.md) · [FAQ](faq.md)
+[Home](../../README.en.md) · [简体中文](../zh-CN/guide.md) · [Gallery](gallery.md) · [FAQ](faq.md)
 
 This guide covers **Create: Rails Extended 0.1.14**. Your tool is a normal Create track item; no extra planner is required.
+
+[Installation](#installation-and-preparation) · [First track](#placing-your-first-track) · [Controls](#angles-and-controls) · [Costs](#survival-material-costs) · [Signals](#crossings-branches-and-signals) · [Schematics](#copying-schematics) · [Jade](#jade-names-and-icons-optional) · [Updating](#updating-and-backups)
 
 ## Installation and preparation
 
@@ -23,9 +25,9 @@ An isolated added-angle node is one block long, not a complete integer step. Adj
 
 Extension occurs only on a side with a straight connection. A curve does not stretch the short node's outer end. Building the straight or the curve first should not move an established curve junction.
 
-![Connected angled straight nodes](../images/straight-track.png)
+![Fixed-camera sequence showing A growing into A—B and A—B—C](../images/showcase/03-growth-en.png)
 
-*A connected run of nodes, not one indivisible long track node.*
+*Three actual stages at different moments, not one indivisible long track node.*
 
 ## Placing your first track
 
@@ -53,6 +55,8 @@ After choosing a start, select another angle for an empty target, or point at an
 Create's length, slope and turning-space restrictions still apply. The default placement can leave straight approaches before the turn. Hold the sprint key, left Ctrl by default, to devote more space to a smoother curve. This does not bypass insufficient-space restrictions.
 
 Longer integer steps mean coarser changes to where a turn begins. Move the target or build a straight approach first if necessary. Additional horizontal angles do not imply support for arbitrary overlapping slope tracks.
+
+![Actual green curved preview with a locked angle and Create's normal connection prompt](../images/showcase/04-preview-en.png)
 
 ## Angles and controls
 
@@ -82,7 +86,7 @@ While locked, you can move your view and target and place repeatedly. Briefly lo
 
 While the HUD says Syncing, local previews remain possible, but clicks do not place anything and are not queued. Wait for confirmation, then click again. Locking only controls empty-target candidates, not existing track axes.
 
-![Angle and direction HUD, shown in Chinese](../images/angle-hud.png)
+![Actual English HUD showing 26.565 degrees, +2:+1 and Locked](../images/showcase/04-hud-en.png)
 
 *The first line shows horizontal angle; the second shows exact direction and Auto / Locked / Syncing. If the angle turns red, also read Create's normal failure message.*
 
@@ -128,6 +132,8 @@ With the Steam 'n' Rails 1.21.1 community port 0.2.1, standard, wide, narrow, mo
 
 Monorail's green preview lines may be wider than the beam model. This add-on follows upstream preview behavior instead of adding a separate correction. Phantom track has visibility rules; a hidden model is not necessarily missing track. Check held items and the upstream visibility conditions first.
 
+See [actual standard, wide, narrow and monorail transitions](gallery.md#optional-steam-n-rails-styles). These pictures do not certify every version, style or train-operation scenario.
+
 ## Long-track and site limitations
 
 - The middle of a long step is not an arbitrary split or connection point. Aim near the owning node's center.
@@ -135,6 +141,8 @@ Monorail's green preview lines may be wider than the beam model. This add-on fol
 - Solid obstacles prevent placement. Track crossing is not permission to build through arbitrary blocks; slope overlaps and automatic grade separation are not supported.
 - Empty blocks between nodes have no persistent placeholder protection. Other blocks can still be placed into a track later.
 - An isolated node can remain in the world and be extended, but connect it into an actual route before using stations, signals or trains.
+
+<a id="copying-schematics"></a>
 
 ## Copying schematics (0.1.13)
 

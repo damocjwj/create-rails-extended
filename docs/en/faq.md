@@ -1,8 +1,6 @@
 # Frequently asked questions
 
-For 0.1.13 schematic selection boundaries and Jade track names, see the [updated player guide](guide.md#copying-schematics-0113). The underlying registry ID remains `morerailangle:rational_track_anchor`; displaying a material's name does not change the real block or its source mod.
-
-[Home](../../README.en.md) · [Player guide](guide.md) · [简体中文](../zh-CN/faq.md)
+[Home](../../README.en.md) · [Player guide](guide.md) · [Gallery](gallery.md) · [简体中文](../zh-CN/faq.md)
 
 ## Installation and updates
 
@@ -38,7 +36,7 @@ Hold left Alt with a valid target, then scroll. You can move your view and targe
 
 ### Alt does nothing, or stops locking after opening a menu.
 
-Make sure the game window has focus, no screen is open, and you are holding track with a valid target. Losing focus, switching hands/items or opening a screen clears the lock: release the key before pressing it again. This round's test environment could not complete focused physical Alt input testing, so those scenarios are not claimed fully verified. Report a failure if the normal conditions are met.
+Make sure the game window has focus, no screen is open, and you are holding track with a valid target. Losing focus, switching hands/items or opening a screen clears the lock: release the key before pressing it again. The gallery shows a real acknowledged lock, but automated capture does not replace physical Alt/scroll testing; complete input scenarios remain unverified. Report a failure if the normal conditions are met.
 
 ### Clicking during Syncing does nothing. Was the click lost?
 
@@ -65,6 +63,14 @@ Ctrl is the default sprint binding and requests a smoother curve. It does not re
 Arbitrary connection points inside a primitive are not supported. Select near its owning node's center or change the layout. The add-on does not expand server reach or ignore obstructions to force selection.
 
 ## Materials, appearance and compatibility
+
+### Why does Jade's track name differ from the debug ID?
+
+Jade displays the node's saved material name and icon; mixed-material crossings show Generic Crossing. The underlying block still belongs to this add-on, so its registry ID and source are not disguised as Create or Steam 'n' Rails. Before material data arrives from the server, its technical node name may appear briefly.
+
+### Why does a copied schematic not connect to nodes outside the selection?
+
+Both endpoints of straight links and curves involving added nodes must be selected. Tracks outside the selection are not copied or connected automatically. Expand the selection and export again. Re-export older schematics to restore material or connection information missing from their saved data. See the [schematic guide](guide.md#copying-schematics).
 
 ### Why does an isolated 1:6 node cost only one item instead of six?
 

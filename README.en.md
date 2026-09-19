@@ -1,19 +1,15 @@
 # Create: Rails Extended
-### 机械动力：轨道拓展
+**More track angles. Familiar Create building.**
 
-**Take your Create railway beyond cardinal and 45° directions.**
+[简体中文](README.md) · [Download](https://github.com/damocjwj/create-rails-extended/releases/latest) · [Player guide](docs/en/guide.md) · [Gallery](docs/en/gallery.md) · [FAQ](docs/en/faq.md) · [Report a problem](https://github.com/damocjwj/create-rails-extended/issues)
 
-[简体中文](README.md) · [Download](https://github.com/damocjwj/create-rails-extended/releases/latest) · [Player guide](docs/en/guide.md) · [FAQ](docs/en/faq.md) · [Report a problem](https://github.com/damocjwj/create-rails-extended/issues)
+![Actual gameplay showing angled straights, a curved approach and a horizontal crossing](docs/images/showcase/banner-en.png)
 
 Create: Rails Extended is a **Minecraft 1.21.1 / NeoForge** add-on for Create. Use familiar track items to build more straight-track angles, connect curves and incorporate crossings into Create signal sections.
 
 No extra planner or separate track tool: place a short node, extend an angled straight, then connect it to your existing railway.
 
 **0.1.14** avoids repeated hit-shape construction when looking across added tracks, reuses Create's reduced destruction particles, and restores English mod-list metadata while preserving translations. [Read the release notes](docs/releases/0.1.14.md).
-
-![Angled straight tracks automatically extended between connected nodes](docs/images/straight-track.png)
-
-*Actual gameplay: adjacent nodes at the same angle extend to fill the straight connection between them.*
 
 ## What does it add?
 
@@ -23,9 +19,14 @@ No extra planner or separate track tool: place a short node, extend an angled st
 - **Automatic or precise angles:** turn your view for automatic selection, or hold Alt and scroll to lock a direction.
 - **A useful angle HUD:** actual horizontal angle, signed direction ratio and selection mode for both stock and added angles.
 - **Level crossings:** multiple horizontal directions can occupy one block. Crossing lines remain separate routes; changing routes requires a real connecting curve.
+- **Existing building workflows:** copy complete connections with Create schematics, horizontal rotation, mirroring and the Schematicannon. Optional Jade integration shows the saved track's name and icon.
 - **Optional Steam 'n' Rails styles:** adaptations for wide/narrow gauge, monorail and phantom track in the tested 0.2.1 port described below. Models follow their materials; previews follow upstream behavior.
 
 Useful for shallow-angle straight routes, differently aligned station approaches and more crossing layouts. This is not a promise of higher FPS, unrestricted curves or universal compatibility.
+
+![Four new ratio families alongside original orthogonal and 45-degree references](docs/images/showcase/02-angles-en.png)
+
+The smaller angles are **9.462° (1:6), 18.435° (1:3), 26.565° (1:2) and 36.870° (3:4)**. The 20 axes include original directions and rotated/mirrored variants—not arbitrary angles.
 
 ## Requirements
 
@@ -35,6 +36,7 @@ Useful for shallow-angle straight routes, differently aligned station approaches
 | Loader | NeoForge; this add-on requires 21.1.219 or newer |
 | Required mod | [Create](https://modrinth.com/mod/create), at least 6.0.10 and below 6.1.0; tested with 6.0.10 |
 | Optional mod | [Steam 'n' Rails 1.21.1 community port](https://github.com/Porters-of-Railways/Railway-1.21.1), tested with 0.2.1 on NeoForge 21.1.234 |
+| Optional information display | Jade 15.10.6; coexistence with Jade Addons 6.0.1 checked |
 | Client and server | Install this add-on on both, using matching versions |
 
 1. Back up your world and install compatible NeoForge and Create versions.
@@ -55,17 +57,36 @@ The filename and branding changed, but this is the same mod internally. Updating
 
 There is no extra ghost model before selecting a start; use the angle HUD. The [guide](docs/en/guide.md) explains targets, controls and material costs in detail.
 
-![Actual horizontal angle and signed direction shown in the HUD](docs/images/angle-hud.png)
+![Three stages from the same camera: short node A, A—B, then A—B—C](docs/images/showcase/03-growth-en.png)
 
-*The Chinese-language gameplay screenshot shows the same HUD available in English: horizontal angle, +2:+1 direction and automatic mode.*
+These panels show different moments from one camera. Same-angle neighbors extend toward each other when connected; a curve does not stretch the short node's outer end. [See the actual HUD and green preview](docs/en/gallery.md#angle-selection-and-connection-preview).
+
+### What does it cost in survival?
+
+Each new short node costs **one matching track item**. A new straight link between adjacent nodes costs extra:
+
+| Ratio | New straight link | Extend an existing node one unit: node + link |
+| --- | ---: | ---: |
+| 1:2 | 1 | 2 |
+| 1:3 | 2 | 3 |
+| 3:4 | 4 | 5 |
+| 1:6 | 5 | 6 |
+
+A fresh 1:2 A—B costs **3 tracks**; A—B—C costs **5**. Existing matching nodes and links are not charged again. Stock track, curves and paving retain their upstream rules. [Full costs and refunds](docs/en/guide.md#survival-material-costs).
 
 ## A crossing is not a switch
 
-![Several horizontal lines crossing](docs/images/crossing.png)
+![Two horizontal crossing examples, at a shared node and between nodes](docs/images/showcase/05-crossings-en.png)
 
-*Actual gameplay: lines may cross, but a crossing alone does not let a train turn onto another route.*
+*Crossings can lie at or between nodes; neither automatically creates a route change. A static picture is not a live signaling test.*
 
 A multi-axis junction cannot be selected as a connection start. Select a single-line segment before or after the crossing, and place signals and stations on single-line segments too. Protection depends on correct signaling: **an unsignaled crossing is not automatically collision-proof**.
+
+## Schematics and optional compatibility
+
+- **Copy a railway:** include both endpoint nodes of every connection you want to keep. Incomplete links are not copied, and the copy does not attach to lines outside the selection. Horizontal rotation, mirroring, creative printing and the Schematicannon are supported. [Schematic guide](docs/en/guide.md#copying-schematics).
+- **Steam 'n' Rails:** use the corresponding item for added angles while retaining its material and style. Different gauges do not gain automatic transitions. [Standard, wide, narrow and monorail photographs](docs/en/gallery.md#optional-steam-n-rails-styles).
+- **Jade:** single-material nodes use their track name/icon; mixed-material crossings show Generic Crossing. The real source and registry identity remain unchanged. [Jade details](docs/en/guide.md#jade-names-and-icons-optional).
 
 ## Current release and limitations
 
@@ -74,7 +95,7 @@ Version 0.1.14 reuses cached hit shapes to reduce repeated work when looking acr
 A full release does not mean every scenario has been verified:
 
 - Font/resource reloads have previously caused intermittent text problems. They did not recur in this round, but the underlying cause is not declared fixed.
-- Alt selection is implemented, but complete physical keyboard/scroll testing in this round was blocked by window-focus limitations in the test environment.
+- The photographs show the real locked HUD and server acknowledgement. Automated capture does not replace physical Alt/scroll testing; complete input validation remains unfinished.
 - Real multiplayer, complete train assembly, scheduled driving and chained-signal operations have not been comprehensively validated.
 - Track casings, decorative slabs and unlisted third-party track styles are not promised compatible.
 
