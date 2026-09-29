@@ -52,7 +52,7 @@ repositories {
 
 def createJar = file("libs/create-${minecraft_version}-6.0.10.jar")
 def createCompileDependencies = layout.buildDirectory.dir('create-compile-dependencies')
-def clientChecks = ['blueprintCheck', 'visualCheck', 'trackStyleCheck', 'curveLatencyCheck', 'latencyMatrix', 'performanceCheck', 'particleCheck', 'shapeCheck']
+def clientChecks = ['blueprintCheck', 'visualCheck', 'trackStyleCheck', 'curveLatencyCheck', 'latencyMatrix', 'performanceCheck', 'particleCheck', 'shapeCheck', 'spatialTrackCheck']
     .findAll { project.hasProperty(it) }
 if (clientChecks.size() > 1) throw new GradleException('Run one client validation at a time: ' + clientChecks)
 if (project.hasProperty('clientCheckForceFailure') && clientChecks.empty)
@@ -78,6 +78,10 @@ neoForge {
     runs {
         client {
             client()
+            if (project.hasProperty('spatialTrackCheck')) {
+                gameDirectory = layout.buildDirectory.dir('spatial-track-client').get().asFile
+                systemProperty 'morerailangle.spatialBackend', project.findProperty('spatialBackend') ?: 'DEFAULT'
+            }
             if (project.hasProperty('shapeCheck')) {
                 systemProperty 'morerailangle.shapeCheck', 'true'
                 systemProperty 'morerailangle.shapeOutput', layout.buildDirectory.file("validation/shape-${project.findProperty('shapeLabel') ?: 'current'}").get().asFile.absolutePath
@@ -116,6 +120,7 @@ neoForge {
                 '--existing', file('src/main/resources/').absolutePath
         }
         configureEach {
+            if (project.hasProperty('spatialTrackCheck')) systemProperty 'morerailangle.spatialTrackCheck', 'true'
             if (project.hasProperty('latencyMatrix')) systemProperty 'morerailangle.latencyMatrix', 'true'
             if (project.hasProperty('latencyReloadWorld')) systemProperty 'morerailangle.latencyReloadWorld', project.property('latencyReloadWorld')
             if (project.hasProperty('visualLanguage')) systemProperty 'morerailangle.visualLanguage', project.property('visualLanguage')
@@ -145,6 +150,7 @@ tasks.register('verifyReleaseContents') {
         def forbidden = zipTree(tasks.named('jar').get().archiveFile).matching {
             include '**/gametest/**', '**/validation/**', '**/development/**', '**/*Trace*'
             include '**/morerailangle.diagnostics.mixins.json'
+            include 'assets/morerailangle_development/**', 'data/morerailangle_development/**'
         }
         if (!forbidden.empty) throw new GradleException("Development classes leaked into release: ${forbidden.files}")
     }
@@ -204,6 +210,7 @@ dependencies {
 
     testImplementation platform('org.junit:junit-bom:5.11.4')
     testImplementation 'org.junit.jupiter:junit-jupiter'
+    testImplementation sourceSets.development.output
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
