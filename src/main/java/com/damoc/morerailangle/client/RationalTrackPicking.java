@@ -9,6 +9,9 @@
 package com.damoc.morerailangle.client;
 
 import com.damoc.morerailangle.track.*;
+import com.damoc.morerailangle.track.spatial.SpatialPlane;
+import com.damoc.morerailangle.track.spatial.SpatialTrackBlock;
+import com.damoc.morerailangle.track.spatial.SpatialTrackBlockEntity;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
@@ -20,11 +23,21 @@ import net.minecraft.world.phys.*;
 public final class RationalTrackPicking {
   private RationalTrackPicking() {}
 
+  private static boolean isLongSpanTrack(Minecraft mc, BlockPos pos) {
+    var state = mc.level.getBlockState(pos);
+    if (state.getBlock() instanceof RationalTrackBlock) return true;
+    if (state.getBlock() instanceof SpatialTrackBlock) {
+      return SpatialTrackBlock.rationalAxis(state) != null
+          || (mc.level.getBlockEntity(pos) instanceof SpatialTrackBlockEntity sbe
+              && sbe.hasRationalLane());
+    }
+    return false;
+  }
+
   public static BlockHitResult pick(Minecraft mc) {
     Vec3 eye = mc.player.getEyePosition();
     double range = mc.player.getAttributeValue(Attributes.BLOCK_INTERACTION_RANGE);
-    if (mc.hitResult instanceof BlockHitResult hit
-        && mc.level.getBlockState(hit.getBlockPos()).getBlock() instanceof RationalTrackBlock) {
+    if (mc.hitResult instanceof BlockHitResult hit && isLongSpanTrack(mc, hit.getBlockPos())) {
       // The voxel approximation can be slightly in front of the exact rotated body. Do not let
       // that artificial surface truncate its own exact ray, but still respect real walls behind it.
       Vec3 far = eye.add(mc.player.getLookAngle().scale(range));
@@ -41,8 +54,8 @@ public final class RationalTrackPicking {
               far,
               context,
               (clip, pos) -> {
+                if (isLongSpanTrack(mc, pos)) return null;
                 var state = mc.level.getBlockState(pos);
-                if (state.getBlock() instanceof RationalTrackBlock) return null;
                 return clip.getBlockShape(state, mc.level, pos).clip(eye, far, pos);
               },
               clip -> null);
@@ -70,10 +83,46 @@ public final class RationalTrackPicking {
     for (long packed : owners) {
       BlockPos pos = BlockPos.of(packed);
       if (!mc.level.hasChunkAt(pos)) continue;
+      if (!isLongSpanTrack(mc, pos)) continue;
       var state = mc.level.getBlockState(pos);
-      if (!(state.getBlock() instanceof RationalTrackBlock)) continue;
       // Keep vanilla owner-block reach validation; a long model is not permission to reach farther.
       if (!mc.player.canInteractWithBlock(pos, 0)) continue;
+      if (state.getBlock() instanceof SpatialTrackBlock spatial) {
+        Direction normal = state.getValue(SpatialTrackBlock.NORMAL);
+        Vec3 up = Vec3.atLowerCornerOf(normal.getNormal());
+        Vec3 centre = SpatialPlane.faceCenter(pos, normal);
+        for (var vector : spatial.getTrackAxes(mc.level, pos, state)) {
+          Vec3 along = vector.normalize();
+          Vec3 across = up.cross(along).normalize();
+          Vec3 a = local3d(eye.subtract(centre), across, up, along);
+          Vec3 b = local3d(end.subtract(centre), across, up, along);
+          TrackLane lane = SpatialPlane.matchLane(normal, vector);
+          if (lane == null) continue;
+          for (var rangePart : TrackBody.spatialOutlineRanges(mc.level, pos, normal, lane)) {
+            var style = rangePart.style();
+            var box =
+                new AABB(
+                    -style.halfWidth(),
+                    0,
+                    rangePart.start(),
+                    style.halfWidth(),
+                    style.height(),
+                    rangePart.end());
+            var clip = box.clip(a, b);
+            if (clip.isEmpty()) continue;
+            Vec3 p = clip.get();
+            Vec3 world = centre.add(across.scale(p.x)).add(up.scale(p.y)).add(along.scale(p.z));
+            if (!validOwnerHit(pos, world)) continue;
+            double distance = eye.distanceToSqr(world);
+            if (distance > nearest
+                || (distance == nearest
+                    && (result == null || !precedes(pos, result.getBlockPos())))) continue;
+            nearest = distance;
+            result = new BlockHitResult(world, normal, pos.immutable(), false);
+          }
+        }
+        continue;
+      }
       for (var vector :
           ((RationalTrackBlock) state.getBlock()).getTrackAxes(mc.level, pos, state)) {
         Vec3 along = vector.normalize();
@@ -109,10 +158,14 @@ public final class RationalTrackPicking {
     }
     if (result == null
         && mc.hitResult instanceof BlockHitResult hit
-        && mc.level.getBlockState(hit.getBlockPos()).getBlock() instanceof RationalTrackBlock
+        && isLongSpanTrack(mc, hit.getBlockPos())
         && !validOwnerHit(hit.getBlockPos(), hit.getLocation()))
       return BlockHitResult.miss(hit.getLocation(), hit.getDirection(), hit.getBlockPos());
     return result;
+  }
+
+  private static Vec3 local3d(Vec3 point, Vec3 across, Vec3 up, Vec3 along) {
+    return new Vec3(point.dot(across), point.dot(up), point.dot(along));
   }
 
   /** Preserve betweenClosed's x-fastest, then y, then z tie order, not hash-table order. */

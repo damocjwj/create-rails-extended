@@ -8,160 +8,178 @@
  */
 package com.damoc.morerailangle.development.spatial;
 
+import com.damoc.morerailangle.registry.MRAContent;
+import com.damoc.morerailangle.track.spatial.SpatialPlane;
+import com.damoc.morerailangle.track.spatial.SpatialTrackBlock;
+import com.damoc.morerailangle.track.spatial.SpatialTrackBlockEntity;
 import com.simibubi.create.AllBlocks;
-import com.simibubi.create.content.trains.track.*;
-import java.util.*;
+import com.simibubi.create.content.trains.track.BezierConnection;
+import com.simibubi.create.content.trains.track.TrackBlock;
+import com.simibubi.create.content.trains.track.TrackBlockEntity;
+import com.simibubi.create.content.trains.track.TrackMaterial;
+import com.simibubi.create.content.trains.track.TrackPropagator;
+import com.simibubi.create.content.trains.track.TrackShape;
+import java.util.ArrayList;
+import java.util.List;
 import net.createmod.catnip.data.Couple;
-import net.minecraft.core.*;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
-/**
- * Fixed isolated fixture coordinates also identify analytic curves after NBT/client reconstruction.
- */
+/** Builds isolated climb and barrel-roll test arenas using real production SpatialTrackBlocks. */
 public final class SpatialRoutes {
   public static final int HEIGHT = 80;
   public static final int ROLL_Z = 160;
   public static final double RADIUS = 16;
-  public static final double QUARTER_HANDLE = 4d / 3 * Math.tan(Math.PI / 8) * RADIUS;
 
   private SpatialRoutes() {}
 
-  public record Site(BlockPos owner, Vec3 center, Direction tangent, Direction normal) {
+  public record Site(BlockPos owner, Vec3 center, Vec3 tangent, Direction normal) {
     public Vec3 port(int direction) {
-      return center.add(vector(tangent).scale(direction * .5));
+      return center.add(tangent.normalize().scale(direction * 0.5));
     }
   }
 
   public record Fixture(List<Site> nodes, List<BezierConnection> curves) {}
 
   public static Fixture build(ServerLevel level, boolean roll) {
-    if (!SpatialTrackContent.enabled()) throw new IllegalStateException("Use -PspatialTrackCheck");
-    int z = roll ? ROLL_Z : 0;
-    // Only these new-world arenas are edited, never an arbitrary user's selected area.
-    for (int x = -16; x <= 248; x += 16)
-      for (int dz = -16; dz <= 16; dz += 16) level.setChunkForced(x >> 4, (z + dz) >> 4, true);
-    for (int x = -16; x <= 63; x++) {
+    return build(level, roll, BlockPos.ZERO);
+  }
+
+  public static Fixture build(ServerLevel level, boolean roll, BlockPos origin) {
+    int ox = origin.getX();
+    int oy = origin.getY();
+    int z = origin.getZ() + (roll ? ROLL_Z : 0);
+    int baseHeight = oy + HEIGHT;
+    for (int cx = (ox - 16) >> 4; cx <= (ox + 248) >> 4; cx++) {
+      for (int cz = (z - 16) >> 4; cz <= (z + 16) >> 4; cz++) {
+        level.setChunkForced(cx, cz, true);
+      }
+    }
+    for (int x = ox - 16; x <= ox + 63; x++) {
       level.setBlockAndUpdate(
-          new BlockPos(x, HEIGHT - 1, z), Blocks.SMOOTH_STONE.defaultBlockState());
+          new BlockPos(x, baseHeight - 1, z), Blocks.SMOOTH_STONE.defaultBlockState());
       level.setBlockAndUpdate(
-          new BlockPos(x, HEIGHT, z),
+          new BlockPos(x, baseHeight, z),
           AllBlocks.TRACK.getDefaultState().setValue(TrackBlock.SHAPE, TrackShape.XO));
     }
     var nodes = new ArrayList<Site>();
     var curves = new ArrayList<BezierConnection>();
+    BlockPos startPos = new BlockPos(ox + 63, baseHeight, z);
     Site start =
         new Site(
-            new BlockPos(63, HEIGHT, z),
-            new Vec3(63.5, HEIGHT, z + .5),
-            Direction.EAST,
+            startPos,
+            SpatialPlane.faceCenter(startPos, Direction.UP),
+            new Vec3(1, 0, 0),
             Direction.UP);
     nodes.add(start);
     if (roll) {
       Site previous = start;
+      Direction[] normals = {Direction.NORTH, Direction.DOWN, Direction.SOUTH, Direction.UP};
       for (int i = 0; i < 4; i++) {
-        Direction normal =
-            new Direction[] {Direction.NORTH, Direction.DOWN, Direction.SOUTH, Direction.UP}[i];
-        int x = 96 + 33 * i;
-        Site site =
-            new Site(
-                new BlockPos(x, HEIGHT, z),
-                new Vec3(x + .5, HEIGHT, z + .5),
-                Direction.EAST,
-                normal);
-        place(level, site);
-        nodes.add(site);
-        curves.add(connect(level, previous, 1, site, -1));
-        previous = site;
-      }
-      for (int x = 196; x <= 240; x++) {
-        level.setBlockAndUpdate(
-            new BlockPos(x, HEIGHT, z),
-            AllBlocks.TRACK.getDefaultState().setValue(TrackBlock.SHAPE, TrackShape.XO));
+        Direction normal = normals[i];
+        int x = ox + 96 + 33 * i;
+        BlockPos pos = new BlockPos(x, baseHeight, z);
+        if (normal == Direction.UP) {
+          for (int rx = x; rx <= ox + 240; rx++) {
+            level.setBlockAndUpdate(
+                new BlockPos(rx, baseHeight - 1, z), Blocks.SMOOTH_STONE.defaultBlockState());
+            level.setBlockAndUpdate(
+                new BlockPos(rx, baseHeight, z),
+                AllBlocks.TRACK.getDefaultState().setValue(TrackBlock.SHAPE, TrackShape.XO));
+          }
+          Site site =
+              new Site(
+                  pos, SpatialPlane.faceCenter(pos, Direction.UP), new Vec3(1, 0, 0), Direction.UP);
+          nodes.add(site);
+          curves.add(connect(level, previous, 1, site, -1));
+          previous = site;
+        } else {
+          BlockPos support = pos.relative(normal.getOpposite());
+          level.setBlockAndUpdate(support, Blocks.SMOOTH_STONE.defaultBlockState());
+          Site site =
+              new Site(
+                  pos,
+                  SpatialPlane.faceCenter(pos, normal),
+                  SpatialPlane.toWorldVector(normal, TrackShape.XO.getAxes().getFirst()),
+                  normal);
+          place(level, site, TrackShape.XO);
+          nodes.add(site);
+          curves.add(connect(level, previous, 1, site, -1));
+          previous = site;
+        }
       }
     } else {
-      for (int y = 96; y <= 111; y++) {
+      for (int y = oy + 96; y <= oy + 111; y++) {
+        BlockPos pos = new BlockPos(ox + 79, y, z);
+        level.setBlockAndUpdate(pos.east(), Blocks.SMOOTH_STONE.defaultBlockState());
         Site site =
             new Site(
-                new BlockPos(79, y, z), new Vec3(80, y + .5, z + .5), Direction.UP, Direction.WEST);
-        place(level, site);
+                pos,
+                SpatialPlane.faceCenter(pos, Direction.WEST),
+                new Vec3(0, 1, 0),
+                Direction.WEST);
+        place(level, site, TrackShape.ZO);
         nodes.add(site);
       }
       curves.add(connect(level, start, 1, nodes.get(1), -1));
       Site lastWall = nodes.getLast();
-      for (int x = 63; x >= 0; x--) {
+      for (int x = ox + 63; x >= ox; x--) {
+        BlockPos pos = new BlockPos(x, oy + 127, z);
+        level.setBlockAndUpdate(pos.above(), Blocks.SMOOTH_STONE.defaultBlockState());
         Site site =
             new Site(
-                new BlockPos(x, 128, z),
-                new Vec3(x + .5, 128, z + .5),
-                Direction.WEST,
+                pos,
+                SpatialPlane.faceCenter(pos, Direction.DOWN),
+                new Vec3(-1, 0, 0),
                 Direction.DOWN);
-        place(level, site);
+        place(level, site, TrackShape.XO);
         nodes.add(site);
       }
       curves.add(connect(level, lastWall, 1, nodes.get(17), -1));
     }
-    for (Site site : nodes)
+    for (Site site : nodes) {
       TrackPropagator.onRailAdded(level, site.owner, level.getBlockState(site.owner));
+    }
     return new Fixture(List.copyOf(nodes), List.copyOf(curves));
   }
 
-  private static void place(ServerLevel level, Site site) {
+  private static void place(ServerLevel level, Site site, TrackShape shape) {
     level.setBlockAndUpdate(
         site.owner,
-        SpatialTrackContent.TRACK
+        MRAContent.SPATIAL_TRACK_ANCHOR
             .get()
             .defaultBlockState()
-            .setValue(SpatialTrackBlock.TANGENT, site.tangent)
-            .setValue(SpatialTrackBlock.NORMAL, site.normal));
-    ((SpatialTrackEntity) level.getBlockEntity(site.owner)).setCenter(site.center);
+            .setValue(SpatialTrackBlock.NORMAL, site.normal)
+            .setValue(TrackBlock.SHAPE, shape)
+            .setValue(TrackBlock.HAS_BE, true));
+    if (level.getBlockEntity(site.owner) instanceof SpatialTrackBlockEntity sbe) {
+      sbe.setBaseMaterial(TrackMaterial.ANDESITE);
+    }
   }
 
   private static BezierConnection connect(ServerLevel level, Site a, int signA, Site b, int signB) {
     for (var site : List.of(a, b)) {
       var state = level.getBlockState(site.owner);
-      if (!state.getValue(TrackBlock.HAS_BE))
+      if (!state.getValue(TrackBlock.HAS_BE)) {
         level.setBlockAndUpdate(site.owner, state.setValue(TrackBlock.HAS_BE, true));
+      }
     }
     var curve =
         new BezierConnection(
             Couple.create(a.owner, b.owner),
             Couple.create(a.port(signA), b.port(signB)),
-            Couple.create(vector(a.tangent).scale(signA), vector(b.tangent).scale(signB)),
-            Couple.create(vector(a.normal), vector(b.normal)),
+            Couple.create(a.tangent.scale(signA), b.tangent.scale(signB)),
+            Couple.create(
+                Vec3.atLowerCornerOf(a.normal.getNormal()),
+                Vec3.atLowerCornerOf(b.normal.getNormal())),
             true,
             false,
             TrackMaterial.ANDESITE);
     ((TrackBlockEntity) level.getBlockEntity(a.owner)).addConnection(curve);
     ((TrackBlockEntity) level.getBlockEntity(b.owner)).addConnection(curve.secondary());
     return curve;
-  }
-
-  public static boolean analyticQuarter(Vec3 start, Vec3 end, Vec3 axis1, Vec3 axis2) {
-    if (!SpatialTrackContent.enabled()) return false;
-    Vec3[][] pairs = {
-      {new Vec3(64, 80, .5), new Vec3(80, 96, .5), new Vec3(1, 0, 0), new Vec3(0, -1, 0)},
-      {new Vec3(80, 112, .5), new Vec3(64, 128, .5), new Vec3(0, 1, 0), new Vec3(1, 0, 0)}
-    };
-    for (Vec3[] pair : pairs) {
-      if (close(start, pair[0])
-          && close(end, pair[1])
-          && close(axis1, pair[2])
-          && close(axis2, pair[3])) return true;
-      if (close(start, pair[1])
-          && close(end, pair[0])
-          && close(axis1, pair[3])
-          && close(axis2, pair[2])) return true;
-    }
-    return false;
-  }
-
-  private static boolean close(Vec3 a, Vec3 b) {
-    return a.distanceToSqr(b) < 1e-12;
-  }
-
-  private static Vec3 vector(Direction d) {
-    return Vec3.atLowerCornerOf(d.getNormal());
   }
 }

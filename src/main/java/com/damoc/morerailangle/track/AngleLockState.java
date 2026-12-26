@@ -49,8 +49,47 @@ public final class AngleLockState {
     return value;
   }
 
+  public static final int SPATIAL_AXIS_OFFSET = 20;
+  public static final int SPATIAL_AXIS_COUNT = TrackAngleResolver.candidates().size();
+
   public static boolean validAxis(int axis) {
-    return axis >= -1 && axis < TrackAngleResolver.candidates().size();
+    return axis >= -1 && axis < TrackAngleResolver.candidates().size() + SPATIAL_AXIS_COUNT;
+  }
+
+  public static int candidateIndex(int axis) {
+    if (axis < 0) {
+      return -1;
+    }
+    int idx = axis >= SPATIAL_AXIS_OFFSET ? axis - SPATIAL_AXIS_OFFSET : axis;
+    return idx >= 0 && idx < TrackAngleResolver.candidates().size() ? idx : -1;
+  }
+
+  public static TrackAngleResolver.Result resolveSpatialAngle(
+      Player player, net.minecraft.core.Direction normal, Vec3 fallbackLook) {
+    var selected = get(player);
+    int idx = selected == null ? -1 : candidateIndex(selected.axis());
+    if (idx >= 0) {
+      return TrackAngleResolver.candidates().get(idx);
+    }
+    return com.damoc.morerailangle.track.spatial.SpatialPlane.resolveAngleFromLook(
+        normal, fallbackLook);
+  }
+
+  public static com.simibubi.create.content.trains.track.TrackShape resolveSpatialShape(
+      Player player, net.minecraft.core.Direction normal, Vec3 fallbackLook) {
+    var angle = resolveSpatialAngle(player, normal, fallbackLook);
+    if (!angle.isRational()) {
+      var shape =
+          com.damoc.morerailangle.track.spatial.SpatialPlane.matchShape(
+              normal,
+              com.damoc.morerailangle.track.spatial.SpatialPlane.toWorldVector(
+                  normal, new Vec3(angle.stepX(), 0, angle.stepZ())));
+      if (shape != null) {
+        return shape;
+      }
+    }
+    return com.damoc.morerailangle.track.spatial.SpatialPlane.resolveShapeFromLook(
+        normal, fallbackLook);
   }
 
   public static void predict(Player player, long sequence, InteractionHand hand, int axis) {
@@ -87,8 +126,9 @@ public final class AngleLockState {
 
   public static Vec3 look(Player player, Vec3 fallback) {
     var selected = get(player);
-    if (selected == null || selected.axis() < 0) return fallback;
-    var axis = TrackAngleResolver.candidates().get(selected.axis());
+    int idx = selected == null ? -1 : candidateIndex(selected.axis());
+    if (idx < 0) return fallback;
+    var axis = TrackAngleResolver.candidates().get(idx);
     var vector = new Vec3(axis.stepX(), 0, axis.stepZ());
     return vector.normalize().scale(vector.dot(fallback) < 0 ? -1 : 1);
   }

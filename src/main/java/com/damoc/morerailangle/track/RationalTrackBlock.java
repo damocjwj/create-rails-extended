@@ -131,17 +131,45 @@ public class RationalTrackBlock extends TrackBlock
           net.minecraft.core.Direction.AxisDirection direction,
           com.simibubi.create.content.trains.track.TrackTargetingBehaviour.RenderedTrackOverlayType
               type) {
-    if (point != null)
+    if (point != null) {
+      if (world.getBlockEntity(pos) instanceof TrackBlockEntity be
+          && be.getConnections().get(point.curveTarget())
+              instanceof com.simibubi.create.content.trains.track.BezierConnection bc
+          && com.damoc.morerailangle.track.spatial.SpatialCurves.isSpatial(bc)) {
+        return com.damoc.morerailangle.client.SpatialTrackOverlayClient.prepareBezierOverlay(
+            affine, world, pos, direction, point, type);
+      }
       return super.prepareTrackOverlay(affine, world, pos, state, point, direction, type);
-    // Feed the stock Z overlay a rational rotation; retain Create's overlay selection and textures.
+    }
+    RationalTrackBlockEntity rbe =
+        world.getBlockEntity(pos) instanceof RationalTrackBlockEntity found ? found : null;
     RationalAxis axis = state.getValue(AXIS);
-    affine.rotateCentered(
-        (float) Math.atan2(axis.dx(), axis.dz()), net.minecraft.core.Direction.UP);
-    return super.prepareTrackOverlay(
+    TrackMaterial mat = rbe != null ? rbe.getBaseMaterial() : TrackMaterial.ANDESITE;
+    com.simibubi.create.content.trains.track.TrackShape shapeToUse =
+        com.simibubi.create.content.trains.track.TrackShape.ZO;
+    if (rbe != null && rbe.lanes().size() == 1) {
+      var entry = rbe.lanes().entrySet().iterator().next();
+      TrackLane only = entry.getKey();
+      mat = entry.getValue();
+      if (only.rational() == null) {
+        shapeToUse = only.stockShape();
+        axis = null;
+      } else {
+        axis = only.rational();
+      }
+    }
+    if (axis != null) {
+      // Feed the stock Z overlay a rational rotation; retain Create's overlay selection and
+      // textures.
+      affine.rotateCentered(
+          (float) Math.atan2(axis.dx(), axis.dz()), net.minecraft.core.Direction.UP);
+    }
+    TrackBlock matBlock = mat.getBlock();
+    return matBlock.prepareTrackOverlay(
         affine,
-        world,
-        pos,
-        state.setValue(SHAPE, com.simibubi.create.content.trains.track.TrackShape.ZO),
+        net.minecraft.world.level.EmptyBlockGetter.INSTANCE,
+        BlockPos.ZERO,
+        matBlock.defaultBlockState().setValue(SHAPE, shapeToUse),
         null,
         direction,
         type);
@@ -166,6 +194,11 @@ public class RationalTrackBlock extends TrackBlock
     var center = Vec3.atBottomCenterOf(pos);
     var dimension = world instanceof Level level ? level.dimension() : Level.OVERWORLD;
     var be = world.getBlockEntity(pos) instanceof RationalTrackBlockEntity anchor ? anchor : null;
+    if (be != null
+        && com.damoc.morerailangle.track.spatial.SpatialTrackSmoothing.isCenterSmoothed(be)) {
+      return com.damoc.morerailangle.track.spatial.SpatialTrackSmoothing.getSmoothedConnected(
+          be, center, new Vec3(0, 1, 0), dimension, linear, connectedTo);
+    }
     var lanes =
         be == null
             ? Map.of(TrackLane.of(state.getValue(AXIS)), TrackMaterial.ANDESITE)
@@ -179,17 +212,16 @@ public class RationalTrackBlock extends TrackBlock
                       .withNormal(new Vec3(0, 1, 0))
                       .withDirection(lane.vector())
                       .materials(material, material)));
-      if (linear)
-        lanes.forEach(
-            (lane, material) -> {
-              if (lane.rational() == null)
-                for (int sign : new int[] {-1, 1})
-                  result.add(
-                      new DiscoveredLocation(dimension, center.add(lane.vector().scale(sign * .5)))
-                          .withNormal(new Vec3(0, 1, 0))
-                          .withDirection(lane.vector())
-                          .materials(material, material));
-            });
+      lanes.forEach(
+          (lane, material) -> {
+            if (lane.rational() == null)
+              for (int sign : new int[] {-1, 1})
+                result.add(
+                    new DiscoveredLocation(dimension, center.add(lane.vector().scale(sign * .5)))
+                        .withNormal(new Vec3(0, 1, 0))
+                        .withDirection(lane.vector())
+                        .materials(material, material));
+          });
       // Native removal must also rediscover the far side of each removed curve.
       // Linear location queries only need the owner center, never an irrational port.
       if (!linear && be != null)
@@ -291,16 +323,60 @@ public class RationalTrackBlock extends TrackBlock
   }
 
   @Override
+  public net.minecraft.world.level.block.SoundType getSoundType(
+      BlockState state,
+      net.minecraft.world.level.LevelReader level,
+      BlockPos pos,
+      @Nullable net.minecraft.world.entity.Entity entity) {
+    if (level.getBlockEntity(pos) instanceof RationalTrackBlockEntity rbe) {
+      return rbe.getBaseMaterial().getBlock().defaultBlockState().getSoundType(level, pos, entity);
+    }
+    return net.minecraft.world.level.block.SoundType.METAL;
+  }
+
+  @Override
+  protected net.minecraft.world.ItemInteractionResult useItemOn(
+      ItemStack stack,
+      BlockState state,
+      Level level,
+      BlockPos pos,
+      net.minecraft.world.entity.player.Player player,
+      net.minecraft.world.InteractionHand hand,
+      net.minecraft.world.phys.BlockHitResult hit) {
+    if (level.isClientSide) {
+      return net.minecraft.world.ItemInteractionResult.SUCCESS;
+    }
+    for (var entry :
+        com.simibubi.create.content.trains.station.StationBlockEntity.assemblyAreas
+            .get(level)
+            .entrySet()) {
+      if (!entry.getValue().isInside(pos)) {
+        continue;
+      }
+      if (level.getBlockEntity(entry.getKey())
+              instanceof com.simibubi.create.content.trains.station.StationBlockEntity station
+          && station.trackClicked(player, hand, this, state, pos)) {
+        return net.minecraft.world.ItemInteractionResult.SUCCESS;
+      }
+    }
+    return net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+  }
+
+  @Override
   public BlockState getBogeyAnchor(BlockGetter world, BlockPos pos, BlockState state) {
     var lanes = TrackOverlay.lanes(world, pos);
-    if (lanes.size() != 1) return super.getBogeyAnchor(world, pos, state);
-    var material = lanes.values().iterator().next();
+    if (lanes.isEmpty() || lanes.values().stream().distinct().count() != 1) {
+      return super.getBogeyAnchor(world, pos, state);
+    }
+    var entry = lanes.entrySet().iterator().next();
+    var lane = entry.getKey();
+    var material = entry.getValue();
+    var anchorShape =
+        lanes.size() == 1 && lane.rational() == null ? lane.stockShape() : state.getValue(SHAPE);
     return material
         .getBlock()
         .getBogeyAnchor(
-            world,
-            pos,
-            material.getBlock().defaultBlockState().setValue(SHAPE, state.getValue(SHAPE)));
+            world, pos, material.getBlock().defaultBlockState().setValue(SHAPE, anchorShape));
   }
 
   @Override
@@ -335,6 +411,19 @@ public class RationalTrackBlock extends TrackBlock
     if (level.getBlockEntity(pos) instanceof RationalTrackBlockEntity anchor
         && anchor.hasRestoredTrackData())
       com.damoc.morerailangle.schematic.TrackSchematicData.restorePrintedLinks(anchor);
+  }
+
+  @Override
+  public ItemStack getCloneItemStack(
+      BlockState state,
+      net.minecraft.world.phys.HitResult target,
+      net.minecraft.world.level.LevelReader level,
+      BlockPos pos,
+      net.minecraft.world.entity.player.Player player) {
+    if (level.getBlockEntity(pos) instanceof RationalTrackBlockEntity anchor) {
+      return anchor.getBaseMaterial().asStack().copyWithCount(1);
+    }
+    return TrackMaterial.ANDESITE.asStack().copyWithCount(1);
   }
 
   @Override
@@ -385,6 +474,33 @@ public class RationalTrackBlock extends TrackBlock
             TrackStyle.of(material).halfWidth(),
             bounds.minY,
             bounds.maxY),
+        RationalTrackBlock::createInteractionShape);
+  }
+
+  /** Builds the ground-plane voxelised shape for a single rational rail range (reused in 3D). */
+  public static VoxelShape groundRangeShape(
+      BlockGetter level,
+      BlockPos pos,
+      RationalAxis axis,
+      TrackBody.Range range,
+      CollisionContext context,
+      boolean collision) {
+    VoxelShape shape = null;
+    if (collision) {
+      var original =
+          range
+              .material()
+              .getBlock()
+              .defaultBlockState()
+              .setValue(SHAPE, com.simibubi.create.content.trains.track.TrackShape.ZO);
+      shape = original.getCollisionShape(level, pos, context);
+      if (shape.isEmpty()) return shape;
+    }
+    var style = range.style();
+    double bottom = collision ? shape.bounds().minY : 0;
+    double top = collision ? shape.bounds().maxY : style.height();
+    return INTERACTION_SHAPES.computeIfAbsent(
+        new ShapeKey(axis, range.span(), style.halfWidth(), bottom, top),
         RationalTrackBlock::createInteractionShape);
   }
 

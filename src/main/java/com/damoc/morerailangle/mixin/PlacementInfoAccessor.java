@@ -20,6 +20,9 @@ public interface PlacementInfoAccessor {
   @Accessor("curve")
   BezierConnection morerailangle$getCurve();
 
+  @Accessor("curve")
+  void morerailangle$setCurve(BezierConnection curve);
+
   @Accessor("valid")
   boolean morerailangle$isValid();
 
@@ -44,18 +47,48 @@ public interface PlacementInfoAccessor {
   @Accessor("end1")
   Vec3 morerailangle$getEnd1();
 
+  @Accessor("end1")
+  void morerailangle$setEnd1(Vec3 end1);
+
   @Accessor("end2")
   Vec3 morerailangle$getEnd2();
+
+  @Accessor("end2")
+  void morerailangle$setEnd2(Vec3 end2);
+
+  @Accessor("normal1")
+  Vec3 morerailangle$getNormal1();
+
+  @Accessor("normal1")
+  void morerailangle$setNormal1(Vec3 normal1);
+
+  @Accessor("normal2")
+  Vec3 morerailangle$getNormal2();
+
+  @Accessor("normal2")
+  void morerailangle$setNormal2(Vec3 normal2);
 
   @Accessor("axis1")
   Vec3 morerailangle$getAxis1();
 
+  @Accessor("axis1")
+  void morerailangle$setAxis1(Vec3 axis1);
+
   @Accessor("axis2")
   Vec3 morerailangle$getAxis2();
+
+  @Accessor("axis2")
+  void morerailangle$setAxis2(Vec3 axis2);
 
   @Accessor("pos1")
   BlockPos morerailangle$getPos1();
 
+  @Accessor("pos1")
+  void morerailangle$setPos1(BlockPos pos1);
+
   @Accessor("pos2")
   BlockPos morerailangle$getPos2();
+
+  @Accessor("pos2")
+  void morerailangle$setPos2(BlockPos pos2);
 }

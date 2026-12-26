@@ -8,9 +8,13 @@
  */
 package com.damoc.morerailangle.track;
 
+import com.damoc.morerailangle.track.spatial.SpatialCurves;
+import com.damoc.morerailangle.track.spatial.SpatialPlane;
 import com.simibubi.create.content.trains.track.BezierConnection;
 import java.util.*;
+import net.minecraft.core.Direction;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Center -> half-unit collar -> native primary Bezier -> collar -> center. Geometry is inferred
@@ -24,13 +28,23 @@ public final class CenteredCurve {
   private CenteredCurve() {}
 
   public static boolean hasCollar(BezierConnection curve, boolean first) {
-    if (curve == null || RationalAxis.fromDirection(curve.axes.get(first)) == null) return false;
+    if (curve == null) return false;
+    Direction face = SpatialPlane.normalFromVector(curve.normals.get(first));
+    if (face == null) return false;
+    Vec3 localAxis = SpatialPlane.toLocalVector(face, curve.axes.get(first));
+    if (RationalAxis.fromDirection(localAxis) == null) return false;
     return curve
             .starts
             .get(first)
             .distanceToSqr(
-                RationalTrackGeometry.corePort(curve.bePositions.get(first), curve.axes.get(first)))
+                SpatialPlane.corePort(curve.bePositions.get(first), face, curve.axes.get(first)))
         < 1e-10;
+  }
+
+  public static @Nullable TrackLane collarLane(BezierConnection curve, boolean first) {
+    if (!hasCollar(curve, first)) return null;
+    Direction face = SpatialPlane.normalFromVector(curve.normals.get(first));
+    return face == null ? null : SpatialPlane.matchLane(face, curve.axes.get(first));
   }
 
   public static double collar(BezierConnection c, boolean first) {
@@ -42,9 +56,11 @@ public final class CenteredCurve {
   }
 
   public static Vec3 graphEnd(BezierConnection c, boolean first) {
-    return hasCollar(c, first)
+    if (!hasCollar(c, first)) return c.starts.get(first);
+    Direction face = SpatialPlane.normalFromVector(c.normals.get(first));
+    return face == null
         ? Vec3.atBottomCenterOf(c.bePositions.get(first))
-        : c.starts.get(first);
+        : SpatialPlane.faceCenter(c.bePositions.get(first), face);
   }
 
   private static Geometry geometry(BezierConnection c) {
@@ -64,6 +80,9 @@ public final class CenteredCurve {
     var g = geometry(c);
     double t =
         g.curveT(Math.clamp(c.isPrimary() ? fraction : 1 - fraction, 0, 1) * g.length() - g.first);
+    if (SpatialCurves.isSpatial(c)) {
+      return SpatialCurves.normal(c, c.isPrimary() ? t : 1.0 - t);
+    }
     Vec3 tangent = g.derivative(t).normalize();
     Vec3 face =
         g.normal1.equals(g.normal2)

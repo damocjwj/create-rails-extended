@@ -43,9 +43,11 @@ public final class TrackOverlay {
   public static boolean supported(Level world, BlockPos pos) {
     var state = world.getBlockState(pos);
     if (state.canBeReplaced()) return true;
-    if (!(state.getBlock() instanceof TrackBlock track)) return false;
-    if (world.getBlockEntity(pos) instanceof TrackBlockEntity be && be.boundLocation != null)
+    if (!(state.getBlock() instanceof TrackBlock track)
+        || state.getBlock() instanceof com.damoc.morerailangle.track.spatial.SpatialTrackBlock)
       return false;
+    if (world.getBlockEntity(pos) instanceof TrackBlockEntity be
+        && (be.boundLocation != null || be.isTilted())) return false;
     return track.getTrackAxes(world, pos, state).stream().allMatch(v -> TrackLane.from(v) != null);
   }
 
@@ -65,6 +67,7 @@ public final class TrackOverlay {
 
   public static boolean add(
       Level world, BlockPos pos, Collection<TrackLane> additions, TrackMaterial material) {
+    if (world.getBlockEntity(pos) instanceof TrackBlockEntity be && be.isTilted()) return false;
     if (world.getBlockEntity(pos) instanceof RationalTrackBlockEntity be) {
       boolean changed = false;
       for (var lane : additions) changed |= be.addLane(lane, material);

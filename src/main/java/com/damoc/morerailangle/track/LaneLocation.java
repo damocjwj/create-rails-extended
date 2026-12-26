@@ -29,9 +29,32 @@ public interface LaneLocation {
   static <T extends TrackNodeLocation> T curveEnd(T p, BezierConnection curve) {
     if (curve != null)
       for (boolean first : new boolean[] {true, false})
-        if (CenteredCurve.hasCollar(curve, first)
-            && p.getLocation().distanceToSqr(CenteredCurve.graphEnd(curve, first)) < 1e-10)
-          return tag(p, TrackLane.from(curve.axes.get(first)));
+        if (CenteredCurve.hasCollar(curve, first)) {
+          var expected =
+              com.damoc.morerailangle.track.spatial.SpatialPlane.nodeLocation(
+                  CenteredCurve.graphEnd(curve, first));
+          if (p.getX() == expected.getX()
+              && p.getY() == expected.getY()
+              && p.getZ() == expected.getZ()) {
+            p.yOffsetPixels = expected.yOffsetPixels;
+            return tag(p, CenteredCurve.collarLane(curve, first));
+          }
+        }
+    if (curve != null
+        && curve.smoothing == null
+        && com.damoc.morerailangle.track.spatial.SpatialCurves.isSpatial(curve)) {
+      for (boolean first : new boolean[] {true, false}) {
+        var expected =
+            com.damoc.morerailangle.track.spatial.SpatialPlane.nodeLocation(
+                curve.starts.get(first));
+        if (p.getX() == expected.getX()
+            && p.getY() == expected.getY()
+            && p.getZ() == expected.getZ()) {
+          p.yOffsetPixels = expected.yOffsetPixels;
+          return p;
+        }
+      }
+    }
     return p;
   }
 }

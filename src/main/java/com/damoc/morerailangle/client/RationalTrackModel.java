@@ -147,6 +147,46 @@ public final class RationalTrackModel {
     }
   }
 
+  public static void renderSpatialRange(
+      net.minecraft.core.Direction normal,
+      RationalAxis axis,
+      TrackMaterial material,
+      PoseStack pose,
+      VertexConsumer buffer,
+      int light,
+      int alpha,
+      net.minecraft.world.level.Level level,
+      net.minecraft.core.BlockPos owner,
+      double start,
+      double end,
+      Lighting lighting) {
+    boolean connected =
+        level != null
+            && com.damoc.morerailangle.track.spatial.SpatialStraightLinks.mask(
+                    level, owner, normal, axis)
+                != 0;
+    Vec3 center = com.damoc.morerailangle.track.spatial.SpatialPlane.faceCenter(owner, normal);
+    Vec3 along =
+        com.damoc.morerailangle.track.spatial.SpatialPlane.toWorldVector(normal, axis.unit(1));
+    Vec3 out = Vec3.atLowerCornerOf(normal.getNormal()).scale(0.25);
+    for (Part part :
+        CACHE.computeIfAbsent(
+            new Key(axis, material, TrackStyle.of(material), start, end, connected),
+            RationalTrackModel::bake)) {
+      var rendered =
+          CachedBuffers.partial(part.model(), Blocks.AIR.defaultBlockState())
+              .mulPose(part.pose().pose())
+              .mulNormal(part.pose().normal());
+      int localLight =
+          lighting.at(
+              level,
+              net.minecraft.core.BlockPos.containing(
+                  center.add(along.scale(part.along())).add(out)),
+              light);
+      rendered.color(255, 255, 255, alpha).light(localLight).renderInto(pose, buffer);
+    }
+  }
+
   private static List<Part> bake(Key key) {
     builds++;
     var parts = new ArrayList<Part>();

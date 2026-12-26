@@ -47,9 +47,18 @@ public final class SpatialTestSession {
     done = false;
   }
 
+  public static void pause() {
+    for (var journey : journeys) {
+      journey.train().speed = journey.train().targetSpeed = 0;
+    }
+    journeys = List.of();
+    views = List.of();
+    done = false;
+  }
+
   @SubscribeEvent
   public static void tick(ServerTickEvent.Post event) {
-    if (event.getServer() != owner || failure != null || done) return;
+    if (event.getServer() != owner || failure != null || done || journeys.isEmpty()) return;
     try {
       for (var journey : journeys) journey.tick();
       status = journeys.stream().map(SpatialJourney::status).toList().toString();

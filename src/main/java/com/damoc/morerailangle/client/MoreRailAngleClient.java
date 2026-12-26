@@ -30,7 +30,9 @@ public final class MoreRailAngleClient {
   @SubscribeEvent
   public static void registerBlockExtensions(RegisterClientExtensionsEvent event) {
     // Reuse Create's reduced destroy particles and connected-track breaking overlay.
-    event.registerBlock(new TrackBlock.RenderProperties(), MRAContent.RATIONAL_TRACK_ANCHOR.get());
+    var props = new TrackBlock.RenderProperties();
+    event.registerBlock(props, MRAContent.RATIONAL_TRACK_ANCHOR.get());
+    event.registerBlock(props, MRAContent.SPATIAL_TRACK_ANCHOR.get());
   }
 
   @SubscribeEvent
@@ -43,6 +45,8 @@ public final class MoreRailAngleClient {
   public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
     event.registerBlockEntityRenderer(
         MRAContent.RATIONAL_TRACK_ANCHOR_BE.get(), RationalTrackRenderer::new);
+    event.registerBlockEntityRenderer(
+        MRAContent.SPATIAL_TRACK_ANCHOR_BE.get(), SpatialTrackRenderer::new);
   }
 
   @SubscribeEvent

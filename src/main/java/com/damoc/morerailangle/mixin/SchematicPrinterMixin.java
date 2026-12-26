@@ -9,7 +9,8 @@
 package com.damoc.morerailangle.mixin;
 
 import com.damoc.morerailangle.schematic.TrackSchematicData;
-import com.damoc.morerailangle.track.RationalTrackBlockEntity;
+import com.damoc.morerailangle.track.CarrierTrackNode;
+import com.damoc.morerailangle.track.spatial.SpatialCurves;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
@@ -47,8 +48,8 @@ abstract class SchematicPrinterMixin {
     if (!cir.getReturnValue() || morerailangle$checkingPeer || blockReader == null) return;
     if (!(blockReader.getBlockEntity(pos) instanceof TrackBlockEntity incoming)) return;
     var peers = new LinkedHashSet<BlockPos>();
-    if (incoming instanceof RationalTrackBlockEntity node) {
-      if (level.getBlockEntity(pos) instanceof RationalTrackBlockEntity existing
+    if (incoming instanceof CarrierTrackNode node) {
+      if (level.getBlockEntity(pos) instanceof CarrierTrackNode existing
           && !TrackSchematicData.compatible(existing, node)) {
         cir.setReturnValue(false);
         return;
@@ -59,10 +60,10 @@ abstract class SchematicPrinterMixin {
         .getConnections()
         .forEach(
             (peer, curve) -> {
-              if (incoming instanceof RationalTrackBlockEntity
+              if (incoming instanceof CarrierTrackNode
                   || TrackSchematicData.involvesRational(curve)
-                  || blockReader.getBlockEntity(peer) instanceof RationalTrackBlockEntity)
-                peers.add(peer);
+                  || SpatialCurves.isSpatial(curve)
+                  || blockReader.getBlockEntity(peer) instanceof CarrierTrackNode) peers.add(peer);
             });
     if (peers.isEmpty()) return;
     var printer = (SchematicPrinter) (Object) this;
@@ -71,8 +72,7 @@ abstract class SchematicPrinterMixin {
       for (var peer : peers) {
         var planned = blockReader.getBlockEntity(peer);
         var actual = level.getBlockEntity(peer);
-        if (actual instanceof RationalTrackBlockEntity r
-            && planned instanceof RationalTrackBlockEntity p) {
+        if (actual instanceof CarrierTrackNode r && planned instanceof CarrierTrackNode p) {
           if (!TrackSchematicData.compatible(r, p)) {
             cir.setReturnValue(false);
             return;
@@ -85,6 +85,11 @@ abstract class SchematicPrinterMixin {
           if (previous != null && requested != null && !previous.equalsSansMaterial(requested)) {
             cir.setReturnValue(false);
             return;
+          }
+          if (!(actual instanceof CarrierTrackNode)
+              && !(planned instanceof CarrierTrackNode)
+              && level.getBlockState(peer) == blockReader.getBlockState(peer)) {
+            continue;
           }
         }
         if (!printer.shouldPlaceBlock(level, predicate, peer)) {
@@ -112,7 +117,7 @@ abstract class SchematicPrinterMixin {
       BlockState state,
       BlockEntity be,
       Operation<Void> original) {
-    if (be instanceof RationalTrackBlockEntity node && morerailangle$destination != null)
+    if (be instanceof CarrierTrackNode node && morerailangle$destination != null)
       be = TrackSchematicData.printingCopy(node, morerailangle$destination);
     original.call(handler, pos, state, be);
   }
@@ -133,8 +138,7 @@ abstract class SchematicPrinterMixin {
     var printer = (SchematicPrinter) (Object) this;
     if (blockReader == null || printer.getPrintStage() == SchematicPrinter.PrintStage.ENTITIES)
       return;
-    if (blockReader.getBlockEntity(printer.getCurrentTarget())
-        instanceof RationalTrackBlockEntity node)
+    if (blockReader.getBlockEntity(printer.getCurrentTarget()) instanceof CarrierTrackNode node)
       cir.setReturnValue(TrackSchematicData.requirement(node, morerailangle$destination));
   }
 
@@ -152,7 +156,7 @@ abstract class SchematicPrinterMixin {
       BlockEntity be,
       Operation<ItemRequirement> original,
       @Local(argsOnly = true) Level world) {
-    return be instanceof RationalTrackBlockEntity node
+    return be instanceof CarrierTrackNode node
         ? TrackSchematicData.requirement(node, world)
         : original.call(state, be);
   }

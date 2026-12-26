@@ -30,15 +30,20 @@ abstract class CenteredTrackEdgeMixin {
       com.simibubi.create.content.trains.graph.TrackNode c,
       com.simibubi.create.content.trains.graph.TrackNode d,
       CallbackInfoReturnable<java.util.Collection<double[]>> cir) {
+    TrackEdge self = (TrackEdge) (Object) this;
+    if (com.damoc.morerailangle.track.spatial.SpatialCurves.isSpatialEdge(self)
+        || com.damoc.morerailangle.track.spatial.SpatialCurves.isSpatialEdge(other)) {
+      cir.setReturnValue(
+          com.damoc.morerailangle.track.spatial.SpatialIntersections.find(self, other));
+      return;
+    }
     if (CenteredCurve.active(turn)
         || CenteredCurve.active(other.getTurn())
         || com.damoc.morerailangle.track.LaneLocation.id(a.getLocation()) != 0
         || com.damoc.morerailangle.track.LaneLocation.id(b.getLocation()) != 0
         || com.damoc.morerailangle.track.LaneLocation.id(c.getLocation()) != 0
         || com.damoc.morerailangle.track.LaneLocation.id(d.getLocation()) != 0)
-      cir.setReturnValue(
-          com.damoc.morerailangle.track.CenteredIntersections.find(
-              (TrackEdge) (Object) this, other));
+      cir.setReturnValue(com.damoc.morerailangle.track.CenteredIntersections.find(self, other));
   }
 
   @Inject(method = "getLength", at = @At("HEAD"), cancellable = true, require = 1)

@@ -1,4 +1,7 @@
 {
   "replace": false,
-  "values": ["morerailangle:rational_track_anchor"]
+  "values": [
+    "morerailangle:rational_track_anchor",
+    "morerailangle:spatial_track_anchor"
+  ]
 }

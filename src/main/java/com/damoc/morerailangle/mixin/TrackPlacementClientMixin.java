@@ -73,15 +73,22 @@ abstract class TrackPlacementClientMixin {
       boolean girder,
       boolean smooth) {
     RationalTrackTargeting.ResolvedTarget target =
-        RationalTrackTargeting.resolve(level, player, rawTarget, stack);
+        RationalTrackTargeting.resolve(level, player, rawTarget, state, stack);
     var from = stack.get(AllDataComponents.TRACK_CONNECTING_FROM);
-    morerailangle$rationalPreviewActive =
-        target != null
-            || state.getBlock() instanceof RationalTrackBlock
-            || (from != null
-                && level.getBlockState(from.pos()).getBlock() instanceof RationalTrackBlock);
     BlockPos pos = target == null ? rawTarget : target.position();
     BlockState resolvedState = target == null ? state : target.state();
+    boolean spatialPreview =
+        resolvedState.getBlock() instanceof com.damoc.morerailangle.track.spatial.SpatialTrackBlock
+            || (from != null
+                && (!com.damoc.morerailangle.track.spatial.SpatialCurves.isWorldUp(from.normal())
+                    || level.getBlockState(from.pos()).getBlock()
+                        instanceof com.damoc.morerailangle.track.spatial.SpatialTrackBlock));
+    morerailangle$rationalPreviewActive =
+        target != null
+            || spatialPreview
+            || resolvedState.getBlock() instanceof RationalTrackBlock
+            || (from != null
+                && level.getBlockState(from.pos()).getBlock() instanceof RationalTrackBlock);
     var nearest =
         ((ITrackBlock) resolvedState.getBlock())
             .getNearestTrackAxis(level, pos, resolvedState, player.getLookAngle());
@@ -132,12 +139,15 @@ abstract class TrackPlacementClientMixin {
             startTrack.getNearestTrackAxis(level, from.pos(), startState, from.axis()).getFirst();
         if (Math.abs(sourceAxis.normalize().dot(axis.normalize())) > 1 - 1e-6) {
           Vec3 displacement = Vec3.atLowerCornerOf(pos.subtract(from.pos()));
-          if (displacement.horizontalDistanceSqr() > 0) reference = displacement;
+          if (displacement.lengthSqr() > 0) reference = displacement;
         }
       }
     }
-    RationalTrackPreview.capture(
-        pos, resolvedState, TrackAngleDisplay.directed(axis, reference), info);
+    Vec3 displayedAxis =
+        spatialPreview
+            ? axis.scale(axis.dot(reference) < 0 ? -1 : 1)
+            : TrackAngleDisplay.directed(axis, reference);
+    RationalTrackPreview.capture(pos, resolvedState, displayedAxis, info);
     return info;
   }
 
@@ -163,6 +173,7 @@ abstract class TrackPlacementClientMixin {
     Vec3 step = first ? a.morerailangle$getAxis1() : a.morerailangle$getAxis2();
     if (a.morerailangle$isValid()
         && pos != null
+        && step != null
         && RationalPlacementPlan.isRationalDirection(step)) {
       int count =
           (first ? a.morerailangle$getEnd1Extent() : a.morerailangle$getEnd2Extent())
@@ -173,8 +184,20 @@ abstract class TrackPlacementClientMixin {
       var level = Minecraft.getInstance().level;
       BlockPos last = pos.offset(BlockPos.containing(step.scale(count - 1)));
       int sign = step.dot(axis.vector()) < 0 ? -1 : 1;
-      var startSpan = plan.spanAt(level, pos, axis);
-      var lastSpan = plan.spanAt(level, last, axis);
+      var startSpan =
+          plan != null
+              ? plan.spanAt(level, pos, axis)
+              : RationalTrackGeometry.span(
+                  axis,
+                  RationalStraightLinks.mask(level, pos, axis)
+                      | (count > 1 ? (sign > 0 ? 2 : 1) : 0));
+      var lastSpan =
+          plan != null
+              ? plan.spanAt(level, last, axis)
+              : RationalTrackGeometry.span(
+                  axis,
+                  RationalStraightLinks.mask(level, last, axis)
+                      | (count > 1 ? (sign > 0 ? 1 : 2) : 0));
       Vec3 begin = RationalTrackGeometry.modelEnd(pos, axis, startSpan, -sign);
       Vec3 finish = RationalTrackGeometry.modelEnd(last, axis, lastSpan, sign);
       var geometry =
@@ -184,10 +207,92 @@ abstract class TrackPlacementClientMixin {
       inset = geometry.inset();
       extent = geometry.extent();
     } else {
+      Vec3 normal = first ? a.morerailangle$getNormal1() : a.morerailangle$getNormal2();
+      if (normal != null
+          && !com.damoc.morerailangle.track.spatial.SpatialCurves.isWorldUp(normal)) {
+        var face = com.damoc.morerailangle.track.spatial.SpatialPlane.normalFromVector(normal);
+        var lane =
+            face == null || step == null
+                ? null
+                : com.damoc.morerailangle.track.spatial.SpatialPlane.matchLane(face, step);
+        if (a.morerailangle$isValid() && pos != null && lane != null && lane.rational() != null) {
+          int count =
+              (first ? a.morerailangle$getEnd1Extent() : a.morerailangle$getEnd2Extent())
+                  + (a.morerailangle$getCurve() == null ? 0 : 1);
+          if (count == 0) return;
+          var axis = lane.rational();
+          var level = Minecraft.getInstance().level;
+          var local = com.damoc.morerailangle.track.spatial.SpatialPlane.toLocalVector(face, step);
+          int sign = (local.x * axis.dx() + local.z * axis.dz()) < 0 ? -1 : 1;
+          BlockPos last =
+              com.damoc.morerailangle.track.spatial.SpatialPlane.offset(
+                  pos, face, axis, sign * (count - 1));
+          int mask1 =
+              com.damoc.morerailangle.track.spatial.SpatialStraightLinks.mask(
+                  level, pos, face, axis);
+          int mask2 =
+              com.damoc.morerailangle.track.spatial.SpatialStraightLinks.mask(
+                  level, last, face, axis);
+          var span1 =
+              RationalTrackGeometry.span(axis, mask1 | (count > 1 ? (sign > 0 ? 2 : 1) : 0));
+          var span2 =
+              RationalTrackGeometry.span(axis, mask2 | (count > 1 ? (sign > 0 ? 1 : 2) : 0));
+          Vec3 unit =
+              com.damoc.morerailangle.track.spatial.SpatialPlane.toWorldVector(face, axis.unit(1));
+          Vec3 begin =
+              com.damoc.morerailangle.track.spatial.SpatialPlane.faceCenter(pos, face)
+                  .add(unit.scale(sign < 0 ? span1.positive() : -span1.negative()));
+          Vec3 finish =
+              com.damoc.morerailangle.track.spatial.SpatialPlane.faceCenter(last, face)
+                  .add(unit.scale(sign < 0 ? -span2.negative() : span2.positive()));
+          var geometry =
+              PreviewLineGeometry.relocate(
+                  v, first ? a.morerailangle$getEnd1() : a.morerailangle$getEnd2(), begin, finish);
+          Vec3 shift = normal.normalize().scale(0.25).add(0, -0.25, 0);
+          v = geometry.start().add(shift);
+          inset = geometry.inset();
+          extent = geometry.extent();
+        } else {
+          v = v.add(0, -0.25, 0).add(normal.normalize().scale(0.25));
+        }
+      }
       original.call(id, v, inset, extent);
       return;
     }
     original.call(id, v, inset, extent);
+  }
+
+  @WrapOperation(
+      method = "clientTick",
+      at =
+          @At(
+              value = "INVOKE",
+              target =
+                  "Lnet/createmod/catnip/outliner/Outliner;showLine(Ljava/lang/Object;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;)Lnet/createmod/catnip/outliner/Outline$OutlineParams;"),
+      require = 2,
+      allow = 2)
+  private static net.createmod.catnip.outliner.Outline.OutlineParams
+      morerailangle$spatialCurvePreview(
+          net.createmod.catnip.outliner.Outliner outliner,
+          Object key,
+          Vec3 start,
+          Vec3 end,
+          Operation<net.createmod.catnip.outliner.Outline.OutlineParams> original) {
+    var info = RationalPreviewCache.main;
+    if (info != null) {
+      var curve = ((PlacementInfoAccessor) (Object) info).morerailangle$getCurve();
+      if (com.damoc.morerailangle.track.spatial.SpatialCurves.isSpatial(curve)
+          && key instanceof net.createmod.catnip.data.Pair<?, ?> pair
+          && pair.getSecond() instanceof Integer idx) {
+        int seg = Math.max(1, curve.getSegmentCount());
+        double t = Math.clamp((idx / 2) / (double) seg, 0.0, 1.0);
+        Vec3 normal =
+            com.damoc.morerailangle.track.spatial.SpatialCurves.normal(curve, t).normalize();
+        Vec3 shift = normal.scale(0.25).add(0, -0.25, 0);
+        return original.call(outliner, key, start.add(shift), end.add(shift));
+      }
+    }
+    return original.call(outliner, key, start, end);
   }
 
   @Redirect(

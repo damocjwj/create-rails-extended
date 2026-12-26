@@ -9,11 +9,12 @@ Create: Rails Extended is a **Minecraft 1.21.1 / NeoForge** add-on for Create. U
 
 No extra planner or separate track tool: place a short node, extend an angled straight, then connect it to your existing railway.
 
-**0.1.14** avoids repeated hit-shape construction when looking across added tracks, reuses Create's reduced destruction particles, and restores English mod-list metadata while preserving translations. [Read the release notes](docs/releases/0.1.14.md).
+**0.1.15** adds 3D spatial wall and ceiling railways, cross-plane 3D curves and helices, continuous multi-span tangent and Hermite twist-rate smoothing, twist-adaptive curve rendering, 3D train/passenger camera roll with seated control interaction, 3D schematics, station assembly guards, and improved optional Steam 'n' Rails 0.2.1 compatibility. [Read the release notes](docs/releases/0.1.15.md).
 
 ## What does it add?
 
 - **More flexible layouts:** 1:2, 1:3, 3:4 and 1:6 ratios, with rotated and mirrored variants. Together with Create's stock directions, there are 20 undirected axes.
+- **3D spatial railways and continuous smoothing:** place all 20 undirected axes across floors, walls and ceilings, link cross-plane 3D curves, inner/outer helices and axial twists with automatic multi-span smoothing, render-only twist-adaptive helical chords, 3D train poses, gimbal-lock-free passenger camera roll and seated control interaction.
 - **Familiar controls:** ordinary Create track items, two-point connections, green connection previews and Ctrl for smoother turns.
 - **Small starts, connected straights:** an isolated node is one block long. Connected neighbors extend only on the connected side.
 - **Automatic or precise angles:** turn your view for automatic selection, or hold Alt and scroll to lock a direction.
@@ -40,7 +41,7 @@ The smaller angles are **9.462° (1:6), 18.435° (1:3), 26.565° (1:2) and 36.87
 | Client and server | Install this add-on on both, using matching versions |
 
 1. Back up your world and install compatible NeoForge and Create versions.
-2. Download **create-rails-extended-0.1.14.jar** from [Releases](https://github.com/damocjwj/create-rails-extended/releases/latest) and put it in your instance's mods folder.
+2. Download **create-rails-extended-0.1.15.jar** from [Releases](https://github.com/damocjwj/create-rails-extended/releases/latest) and put it in your instance's mods folder.
 3. Remove the previous add-on JAR to avoid duplicates. GitHub's source-code ZIP is not the installable mod.
 4. Start the game and hold a normal Create track item.
 
@@ -90,7 +91,7 @@ A multi-axis junction cannot be selected as a connection start. Select a single-
 
 ## Current release and limitations
 
-Version 0.1.14 reuses cached hit shapes to reduce repeated work when looking across tracks, with or without a track item, and adopts Create's reduced destruction particles. It retains the schematic and Jade improvements from 0.1.13. Geometry, interaction precision, costs, saves and protocol are unchanged. Updating from 0.1.12 or 0.1.13 requires no track rebuilding; back up first.
+Version 0.1.15 expands the 20-axis railway with 3D spatial wall/ceiling tracks, RMF and Hermite continuous twist smoothing, twist-adaptive curve sub-segmentation, 3D passenger camera roll and seated control interaction, station/disassembly guards, and full optional Steam 'n' Rails 0.2.1 compatibility (including right-click flash prevention). It retains the 0.1.13 schematic/Jade improvements and 0.1.14 hit-shape caching and native particle handling. Updating from 0.1.12–0.1.14 requires no rebuilding of existing ground tracks; back up first. Worlds containing spatial tracks require 0.1.15+.
 
 A full release does not mean every scenario has been verified:
 

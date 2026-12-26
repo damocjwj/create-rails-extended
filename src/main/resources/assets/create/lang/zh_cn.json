@@ -2,5 +2,7 @@
   "create.track.rational_obstructed": "轨段被实体方块阻挡或与同轴轨段非法重叠",
   "create.track.rational_connection_conflict": "轨道连接冲突：该方向或目标已有不兼容的连接",
   "create.track.rational_overlay_unsupported": "此位置不支持水平轨道叠加",
-  "create.track.rational_bound_target": "请先解除此轨段的信号、站点或观察器绑定，再添加交叉轨道"
+  "create.track.rational_bound_target": "请先解除此轨段的信号、站点或观察器绑定，再添加交叉轨道",
+  "create.track.spatial_twist_too_steep": "单段滚转扭转角过大，请分段过渡",
+  "create.track.spatial_unsupported": "此方块表面不支持铺设空间轨道"
 }

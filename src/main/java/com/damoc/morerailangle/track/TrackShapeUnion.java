@@ -16,14 +16,14 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** Geometry only: no owner, level, entity, or collision-context references in cache keys. */
-final class TrackShapeUnion {
+public final class TrackShapeUnion {
   private static final LoadingCache<List<VoxelShape>, VoxelShape> CACHE =
       CacheBuilder.newBuilder().maximumSize(1024).build(CacheLoader.from(TrackShapeUnion::merge));
 
   private TrackShapeUnion() {}
 
   /** Callers supply the current nonempty components in their original order. */
-  static VoxelShape of(List<VoxelShape> components) {
+  public static VoxelShape of(List<VoxelShape> components) {
     return switch (components.size()) {
       case 0 -> Shapes.empty();
       case 1 -> components.getFirst();

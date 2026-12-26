@@ -17,6 +17,7 @@ import com.simibubi.create.content.trains.track.TrackMaterial;
 import com.simibubi.create.content.trains.track.TrackRenderer;
 import com.simibubi.create.foundation.blockEntity.renderer.SafeBlockEntityRenderer;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
@@ -39,15 +40,55 @@ public class RationalTrackRenderer extends SafeBlockEntityRenderer<RationalTrack
     if (level == null) {
       return;
     }
+    if (level instanceof ClientLevel && !anchor.hasRestoredTrackData()) {
+      return;
+    }
 
-    var lighting = new RationalTrackModel.Lighting();
-    anchor
-        .lanes()
-        .forEach(
-            (lane, material) -> {
-              if (lane.rational() != null)
+    if (!com.damoc.morerailangle.track.spatial.SpatialTrackSmoothing.isCenterSmoothed(anchor)) {
+      var lighting = new RationalTrackModel.Lighting();
+      anchor
+          .lanes()
+          .forEach(
+              (lane, material) -> {
+                if (lane.rational() != null)
+                  RationalTrackModel.renderRange(
+                      lane.rational(),
+                      material,
+                      poseStack,
+                      bufferSource.getBuffer(renderType(material)),
+                      packedLight,
+                      255,
+                      level,
+                      anchor.getBlockPos(),
+                      -RationalTrackGeometry.CORE_HALF_LENGTH,
+                      RationalTrackGeometry.CORE_HALF_LENGTH,
+                      lighting);
+                else
+                  Minecraft.getInstance()
+                      .getBlockRenderer()
+                      .renderSingleBlock(
+                          material
+                              .getBlock()
+                              .defaultBlockState()
+                              .setValue(TrackBlock.SHAPE, lane.stockShape()),
+                          poseStack,
+                          bufferSource,
+                          packedLight,
+                          packedOverlay);
+              });
+      anchor
+          .straightLinks()
+          .forEach(
+              (peer, material) -> {
+                var axis =
+                    RationalAxis.fromDirection(
+                        Vec3.atLowerCornerOf(peer.subtract(anchor.getBlockPos())));
+                if (axis == null) return;
+                boolean positive =
+                    Vec3.atLowerCornerOf(peer.subtract(anchor.getBlockPos())).dot(axis.vector())
+                        > 0;
                 RationalTrackModel.renderRange(
-                    lane.rational(),
+                    axis,
                     material,
                     poseStack,
                     bufferSource.getBuffer(renderType(material)),
@@ -55,45 +96,11 @@ public class RationalTrackRenderer extends SafeBlockEntityRenderer<RationalTrack
                     255,
                     level,
                     anchor.getBlockPos(),
-                    -RationalTrackGeometry.CORE_HALF_LENGTH,
-                    RationalTrackGeometry.CORE_HALF_LENGTH,
+                    positive ? RationalTrackGeometry.CORE_HALF_LENGTH : -axis.length() / 2,
+                    positive ? axis.length() / 2 : -RationalTrackGeometry.CORE_HALF_LENGTH,
                     lighting);
-              else
-                Minecraft.getInstance()
-                    .getBlockRenderer()
-                    .renderSingleBlock(
-                        material
-                            .getBlock()
-                            .defaultBlockState()
-                            .setValue(TrackBlock.SHAPE, lane.stockShape()),
-                        poseStack,
-                        bufferSource,
-                        packedLight,
-                        packedOverlay);
-            });
-    anchor
-        .straightLinks()
-        .forEach(
-            (peer, material) -> {
-              var axis =
-                  RationalAxis.fromDirection(
-                      Vec3.atLowerCornerOf(peer.subtract(anchor.getBlockPos())));
-              if (axis == null) return;
-              boolean positive =
-                  Vec3.atLowerCornerOf(peer.subtract(anchor.getBlockPos())).dot(axis.vector()) > 0;
-              RationalTrackModel.renderRange(
-                  axis,
-                  material,
-                  poseStack,
-                  bufferSource.getBuffer(renderType(material)),
-                  packedLight,
-                  255,
-                  level,
-                  anchor.getBlockPos(),
-                  positive ? RationalTrackGeometry.CORE_HALF_LENGTH : -axis.length() / 2,
-                  positive ? axis.length() / 2 : -RationalTrackGeometry.CORE_HALF_LENGTH,
-                  lighting);
-            });
+              });
+    }
     // No Flywheel visual is registered for this technical BE.  This guarantees that its endpoint
     // model is not suppressed while Create's ordinary TrackVisual still handles ordinary anchors.
     anchor

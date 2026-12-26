@@ -40,9 +40,24 @@ public final class TrackInventory {
         .sum();
   }
 
+  public static int countItem(Player player, Item item) {
+    return stacks(player).stream().filter(s -> s.is(item)).mapToInt(ItemStack::getCount).sum();
+  }
+
   public static void consume(Player player, Item item, int amount) {
     for (var stack : stacks(player)) {
       if (!matches(stack, item)) continue;
+      int take = Math.min(stack.getCount(), amount);
+      stack.shrink(take);
+      amount -= take;
+      if (amount == 0) break;
+    }
+    player.getInventory().setChanged();
+  }
+
+  public static void consumeItem(Player player, Item item, int amount) {
+    for (var stack : stacks(player)) {
+      if (!stack.is(item)) continue;
       int take = Math.min(stack.getCount(), amount);
       stack.shrink(take);
       amount -= take;

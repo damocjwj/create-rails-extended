@@ -3,7 +3,7 @@
   "minVersion": "0.8",
   "package": "com.damoc.morerailangle.development.diagnostics",
   "compatibilityLevel": "JAVA_21",
-  "mixins": ["TrackPlacementTraceMixin", "TrackEntityTraceMixin", "TrackSyncTraceMixin", "PerformanceWorldMixin", "PerformanceAxesMixin", "PerformanceClipMixin", "SpatialCurveHandlesMixin", "SpatialPoseStorageMixin", "SpatialAlignmentMixin", "SpatialRotationMixin", "SpatialMatrixAccessor", "SpatialCouplingMixin"],
-  "client": ["TrackRenderTraceMixin", "TrackVisualTraceMixin", "PerformanceRenderMixin", "PerformanceLightMixin", "PerformanceCacheMixin", "ShapeQueryMixin", "ShapeUnionMixin", "SpatialBodyRenderMixin", "SpatialBogeyRenderMixin"],
+  "mixins": ["TrackPlacementTraceMixin", "TrackEntityTraceMixin", "TrackSyncTraceMixin", "PerformanceWorldMixin", "PerformanceAxesMixin", "PerformanceClipMixin"],
+  "client": ["TrackRenderTraceMixin", "TrackVisualTraceMixin", "PerformanceRenderMixin", "PerformanceLightMixin", "PerformanceCacheMixin", "ShapeQueryMixin", "ShapeUnionMixin"],
   "injectors": {"defaultRequire": 1}
 }

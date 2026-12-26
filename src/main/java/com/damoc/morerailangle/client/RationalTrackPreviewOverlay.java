@@ -33,17 +33,51 @@ public final class RationalTrackPreviewOverlay implements LayeredDraw.Layer {
     boolean invalid =
         snapshot.placement() != null
             && !((PlacementInfoAccessor) (Object) snapshot.placement()).morerailangle$isValid();
-    Component first =
-        Component.translatable("message.morerailangle.horizontal_angle")
-            .withStyle(ChatFormatting.GRAY)
-            .append(
-                Component.literal(" " + angle.angle())
-                    .withStyle(invalid ? ChatFormatting.RED : ChatFormatting.WHITE));
-    Component second =
-        Component.literal(angle.ratio() + " · ")
-            .withStyle(ChatFormatting.GRAY)
-            .append(
-                Component.translatable("message.morerailangle.mode." + snapshot.selectionMode()));
+    Component first;
+    Component second;
+    if (snapshot.state().getBlock()
+        instanceof com.damoc.morerailangle.track.spatial.SpatialTrackBlock) {
+      var normal =
+          snapshot.state().getValue(com.damoc.morerailangle.track.spatial.SpatialTrackBlock.NORMAL);
+      var local =
+          com.damoc.morerailangle.track.spatial.SpatialPlane.toLocalVector(normal, snapshot.axis());
+      TrackAngleDisplay localDisplay = TrackAngleDisplay.of(local);
+      Component face =
+          Component.translatable("message.morerailangle.face." + normal.getSerializedName());
+      first =
+          Component.translatable("message.morerailangle.plane_angle", face)
+              .withStyle(ChatFormatting.GRAY)
+              .append(
+                  Component.literal(" " + localDisplay.angle())
+                      .withStyle(invalid ? ChatFormatting.RED : ChatFormatting.WHITE));
+      net.minecraft.core.Vec3i step3d =
+          com.damoc.morerailangle.track.spatial.SpatialPlane.toWorldStep(
+              normal, localDisplay.x(), localDisplay.z());
+      String stepText =
+          String.format(
+              java.util.Locale.ROOT,
+              "ΔX:ΔY:ΔZ = %+d:%+d:%+d · ",
+              step3d.getX(),
+              step3d.getY(),
+              step3d.getZ());
+      second =
+          Component.literal(stepText)
+              .withStyle(ChatFormatting.GRAY)
+              .append(
+                  Component.translatable("message.morerailangle.mode." + snapshot.selectionMode()));
+    } else {
+      first =
+          Component.translatable("message.morerailangle.horizontal_angle")
+              .withStyle(ChatFormatting.GRAY)
+              .append(
+                  Component.literal(" " + angle.angle())
+                      .withStyle(invalid ? ChatFormatting.RED : ChatFormatting.WHITE));
+      second =
+          Component.literal(angle.ratio() + " · ")
+              .withStyle(ChatFormatting.GRAY)
+              .append(
+                  Component.translatable("message.morerailangle.mode." + snapshot.selectionMode()));
+    }
     int maxWidth = PreviewHudLayout.textWidth(graphics.guiWidth());
     var lines = new ArrayList<FormattedCharSequence>();
     lines.addAll(mc.font.split(first, maxWidth));

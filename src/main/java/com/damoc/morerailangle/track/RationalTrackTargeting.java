@@ -9,11 +9,15 @@
 package com.damoc.morerailangle.track;
 
 import com.damoc.morerailangle.registry.MRAContent;
+import com.damoc.morerailangle.track.spatial.SpatialCurves;
+import com.damoc.morerailangle.track.spatial.SpatialPlane;
+import com.damoc.morerailangle.track.spatial.SpatialTrackBlock;
 import com.simibubi.create.AllDataComponents;
 import com.simibubi.create.content.trains.track.ITrackBlock;
 import com.simibubi.create.content.trains.track.TrackBlock;
 import com.simibubi.create.content.trains.track.TrackPlacement;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -26,6 +30,15 @@ public final class RationalTrackTargeting {
 
   public static @Nullable ResolvedTarget resolve(
       Level level, Player player, BlockPos rawTarget, ItemStack stack) {
+    return resolve(level, player, rawTarget, level.getBlockState(rawTarget), stack);
+  }
+
+  public static @Nullable ResolvedTarget resolve(
+      Level level,
+      Player player,
+      BlockPos rawTarget,
+      @Nullable BlockState candidateState,
+      ItemStack stack) {
     TrackPlacement.ConnectingFrom connectingFrom =
         stack.get(AllDataComponents.TRACK_CONNECTING_FROM);
     if (connectingFrom == null
@@ -33,15 +46,37 @@ public final class RationalTrackTargeting {
       return null;
     }
 
+    if (candidateState != null && candidateState.getBlock() instanceof SpatialTrackBlock) {
+      Direction targetFace = candidateState.getValue(SpatialTrackBlock.NORMAL);
+      RationalAxis targetAxis = SpatialTrackBlock.rationalAxis(candidateState);
+      Direction startFace = SpatialPlane.normalFromVector(connectingFrom.normal());
+      if (targetAxis != null && startFace == targetFace) {
+        TrackLane startLane = SpatialPlane.matchLane(startFace, connectingFrom.axis());
+        if (startLane != null && startLane.rational() == targetAxis) {
+          TrackAngleResolver.Target snapped =
+              SpatialPlane.snap(connectingFrom.pos(), rawTarget, targetFace, targetAxis);
+          TrackAngleResolver.Result angle =
+              SpatialPlane.resolveAngleFromLook(
+                  targetFace, SpatialPlane.toWorldVector(targetFace, targetAxis.vector()));
+          return new ResolvedTarget(snapped.position(), candidateState, angle, snapped);
+        }
+      }
+      return null;
+    }
+
+    BlockState startState = level.getBlockState(connectingFrom.pos());
+    if (level.getBlockState(rawTarget).getBlock() instanceof SpatialTrackBlock) {
+      return null;
+    }
     TrackAngleResolver.Result angle =
         TrackAngleResolver.resolve(AngleLockState.look(player, player.getLookAngle()));
     if (!angle.isRational()) {
       return null;
     }
 
-    BlockState startState = level.getBlockState(connectingFrom.pos());
     TrackAngleResolver.Target target;
-    if (startState.getBlock() instanceof RationalTrackBlock
+    if (SpatialCurves.isWorldUp(connectingFrom.normal())
+        && startState.getBlock() instanceof RationalTrackBlock
         && RationalAxis.fromDirection(connectingFrom.axis()) == angle.rationalAxis()) {
       target = TrackAngleResolver.snap(connectingFrom.pos(), rawTarget, angle);
     } else {

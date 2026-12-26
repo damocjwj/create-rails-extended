@@ -59,6 +59,13 @@ public final class RationalTrackGameTests {
               before != null && beforeRight != null && before == beforeRight.graph,
               "Curve removal setup not one graph");
           h.getLevel().destroyBlock(removed, false);
+          h.getLevel()
+              .getEntitiesOfClass(
+                  net.minecraft.world.entity.item.ItemEntity.class,
+                  new net.minecraft.world.phys.AABB(
+                      Vec3.atLowerCornerOf(start.offset(-4, -4, -4)),
+                      Vec3.atLowerCornerOf(start.offset(25, 5, 30))))
+              .forEach(net.minecraft.world.entity.Entity::discard);
           h.runAfterDelay(
               8,
               () -> {
@@ -1327,6 +1334,19 @@ public final class RationalTrackGameTests {
     h.runAfterDelay(
         8,
         () -> {
+          var searchBox =
+              new net.minecraft.world.phys.AABB(
+                  Vec3.atLowerCornerOf(start.offset(-4, -4, -4)),
+                  Vec3.atLowerCornerOf(start.offset(25, 5, 30)));
+          var preExisting =
+              h
+                  .getLevel()
+                  .getEntitiesOfClass(
+                      net.minecraft.world.entity.item.ItemEntity.class,
+                      searchBox.inflate(0, 160, 0))
+                  .stream()
+                  .map(net.minecraft.world.entity.Entity::getUUID)
+                  .collect(java.util.stream.Collectors.toSet());
           h.getLevel().destroyBlock(removed, true);
           h.runAfterDelay(
               8,
@@ -1339,12 +1359,12 @@ public final class RationalTrackGameTests {
                     h
                         .getLevel()
                         .getEntitiesOfClass(
-                            net.minecraft.world.entity.item.ItemEntity.class,
-                            new net.minecraft.world.phys.AABB(
-                                Vec3.atLowerCornerOf(start.offset(-4, -4, -4)),
-                                Vec3.atLowerCornerOf(start.offset(25, 5, 30))))
+                            net.minecraft.world.entity.item.ItemEntity.class, searchBox)
                         .stream()
-                        .filter(e -> e.getItem().is(AllBlocks.TRACK.asItem()))
+                        .filter(
+                            e ->
+                                !preExisting.contains(e.getUUID())
+                                    && e.getItem().is(AllBlocks.TRACK.asItem()))
                         .mapToInt(e -> e.getItem().getCount())
                         .sum();
                 h.assertTrue(

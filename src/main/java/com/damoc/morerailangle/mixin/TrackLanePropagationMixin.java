@@ -9,6 +9,8 @@
 package com.damoc.morerailangle.mixin;
 
 import com.damoc.morerailangle.track.*;
+import com.damoc.morerailangle.track.spatial.SpatialPlane;
+import com.damoc.morerailangle.track.spatial.SpatialTrackBlockEntity;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.*;
 import com.simibubi.create.content.trains.graph.*;
@@ -17,6 +19,7 @@ import java.util.Collection;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.*;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.*;
 import org.spongepowered.asm.mixin.injection.At;
 
@@ -25,18 +28,29 @@ import org.spongepowered.asm.mixin.injection.At;
 abstract class TrackLanePropagationMixin {
   @Unique private static final ThreadLocal<Seed> morerailangle$seed = new ThreadLocal<>();
 
-  private record Seed(BlockGetter world, BlockPos pos, TrackLane lane) {}
+  private record Seed(BlockGetter world, BlockPos pos, TrackLane lane, Vec3 center) {}
 
   @WrapMethod(method = "onRailAdded", require = 1)
   private static TrackGraph propagateLanes(
       LevelAccessor world, BlockPos pos, BlockState state, Operation<TrackGraph> original) {
-    if (!(world.getBlockEntity(pos) instanceof RationalTrackBlockEntity be)
-        || be.lanes().size() < 2) return original.call(world, pos, state);
+    Collection<TrackLane> lanes = null;
+    Vec3 center = null;
+    if (world.getBlockEntity(pos) instanceof RationalTrackBlockEntity be
+        && be.lanes().size() >= 2) {
+      lanes = be.lanes().keySet();
+      center = Vec3.atBottomCenterOf(pos);
+    } else if (world.getBlockEntity(pos) instanceof SpatialTrackBlockEntity sbe
+        && sbe.usesCenteredGraph()
+        && sbe.lanes().size() >= 2) {
+      lanes = sbe.lanes().keySet();
+      center = SpatialPlane.faceCenter(pos, sbe.carrierFace());
+    }
+    if (lanes == null) return original.call(world, pos, state);
     var previous = morerailangle$seed.get();
     TrackGraph first = null;
     try {
-      for (var lane : be.lanes().keySet()) {
-        morerailangle$seed.set(new Seed(world, pos.immutable(), lane));
+      for (var lane : lanes) {
+        morerailangle$seed.set(new Seed(world, pos.immutable(), lane, center));
         var graph = original.call(world, pos, state);
         if (first == null) first = graph;
       }
@@ -71,7 +85,7 @@ abstract class TrackLanePropagationMixin {
         .filter(
             p ->
                 LaneLocation.id(p) == seed.lane().id()
-                    && p.getLocation().equals(net.minecraft.world.phys.Vec3.atBottomCenterOf(pos)))
+                    && p.getLocation().distanceToSqr(seed.center()) < 1e-10)
         .toList();
   }
 }

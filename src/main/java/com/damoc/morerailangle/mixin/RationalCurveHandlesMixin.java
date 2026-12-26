@@ -9,6 +9,7 @@
 package com.damoc.morerailangle.mixin;
 
 import com.damoc.morerailangle.track.RationalCurveHandles;
+import com.damoc.morerailangle.track.spatial.SpatialCurveHandles;
 import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -25,14 +26,23 @@ abstract class RationalCurveHandlesMixin {
   @Inject(
       method =
           "determineHandles(Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;)V",
-      at = @At("TAIL"),
+      at = @At("HEAD"),
+      cancellable = true,
       require = 1,
       allow = 1)
   private void symmetricHorizontalTurn(
       Vec3 start, Vec3 end, Vec3 axis1, Vec3 axis2, CallbackInfo ci) {
+    var spatial = SpatialCurveHandles.fit(start, end, axis1, axis2);
+    if (spatial != null) {
+      radius = spatial.radius();
+      handleLength = spatial.handleLength();
+      ci.cancel();
+      return;
+    }
     var fit = RationalCurveHandles.fit(start, end, axis1, axis2);
     if (fit == null) return;
     radius = fit.radius();
     handleLength = fit.handleLength();
+    ci.cancel();
   }
 }

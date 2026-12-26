@@ -10,6 +10,10 @@ package com.damoc.morerailangle.compat.jade;
 
 import com.damoc.morerailangle.track.RationalTrackBlock;
 import com.damoc.morerailangle.track.RationalTrackBlockEntity;
+import com.damoc.morerailangle.track.spatial.SpatialTrackBlock;
+import com.damoc.morerailangle.track.spatial.SpatialTrackBlockEntity;
+import com.simibubi.create.content.trains.track.TrackMaterial;
+import java.util.List;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import snownee.jade.api.*;
@@ -25,6 +29,8 @@ public final class TrackJadePlugin implements IWailaPlugin {
   public void registerClient(IWailaClientRegistration registration) {
     registration.registerBlockComponent(TrackProvider.INSTANCE, RationalTrackBlock.class);
     registration.registerBlockIcon(TrackProvider.INSTANCE, RationalTrackBlock.class);
+    registration.registerBlockComponent(TrackProvider.INSTANCE, SpatialTrackBlock.class);
+    registration.registerBlockIcon(TrackProvider.INSTANCE, SpatialTrackBlock.class);
   }
 
   public enum TrackProvider implements IBlockComponentProvider {
@@ -47,11 +53,21 @@ public final class TrackJadePlugin implements IWailaPlugin {
       return true;
     }
 
+    private static List<TrackMaterial> materials(BlockAccessor accessor) {
+      if (accessor.getBlockEntity() instanceof RationalTrackBlockEntity node
+          && node.hasDisplayTrackData()) {
+        return node.lanes().values().stream().distinct().toList();
+      }
+      if (accessor.getBlockEntity() instanceof SpatialTrackBlockEntity spatial
+          && spatial.hasDisplayTrackData()) {
+        return spatial.lanes().values().stream().distinct().toList();
+      }
+      return List.of();
+    }
+
     @Override
     public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
-      if (!(accessor.getBlockEntity() instanceof RationalTrackBlockEntity node)
-          || !node.hasDisplayTrackData()) return;
-      var materials = node.lanes().values().stream().distinct().toList();
+      var materials = materials(accessor);
       if (materials.isEmpty()) return;
       Component name =
           materials.size() == 1
@@ -63,9 +79,7 @@ public final class TrackJadePlugin implements IWailaPlugin {
 
     @Override
     public IElement getIcon(BlockAccessor accessor, IPluginConfig config, IElement current) {
-      if (!(accessor.getBlockEntity() instanceof RationalTrackBlockEntity node)
-          || !node.hasDisplayTrackData()) return current;
-      var materials = node.lanes().values().stream().distinct().toList();
+      var materials = materials(accessor);
       return materials.size() == 1
           ? IElementHelper.get().item(materials.getFirst().asStack())
           : current;

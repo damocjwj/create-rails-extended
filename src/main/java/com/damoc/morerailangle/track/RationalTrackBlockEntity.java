@@ -13,7 +13,6 @@ import com.damoc.morerailangle.registry.MRAContent;
 import com.simibubi.create.content.contraptions.StructureTransform;
 import com.simibubi.create.content.trains.track.BezierConnection;
 import com.simibubi.create.content.trains.track.TrackBlockEntity;
-import com.simibubi.create.content.trains.track.TrackBlockEntityTilt;
 import com.simibubi.create.content.trains.track.TrackMaterial;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -32,7 +31,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
-public class RationalTrackBlockEntity extends TrackBlockEntity {
+public class RationalTrackBlockEntity extends TrackBlockEntity implements CarrierTrackNode {
   private static final String BASE_MATERIAL_KEY = "BaseMaterial";
   private ResourceLocation baseMaterial = TrackMaterial.ANDESITE.id;
   private final Map<TrackLane, TrackMaterial> lanes = new LinkedHashMap<>();
@@ -51,6 +50,11 @@ public class RationalTrackBlockEntity extends TrackBlockEntity {
     return Collections.unmodifiableMap(lanes);
   }
 
+  @Override
+  public Direction carrierFace() {
+    return Direction.UP;
+  }
+
   public boolean hasAxis(RationalAxis axis) {
     return lanes().containsKey(TrackLane.of(axis));
   }
@@ -61,6 +65,9 @@ public class RationalTrackBlockEntity extends TrackBlockEntity {
 
   public boolean addLane(TrackLane lane, TrackMaterial material) {
     if (lanes.putIfAbsent(lane, material) != null) return false;
+    restoredTrackData = true;
+    knownTrackMaterials = true;
+    setChanged();
     notifyUpdate();
     if (level != null) level.scheduleTick(worldPosition, getBlockState().getBlock(), 1);
     return true;
@@ -69,7 +76,11 @@ public class RationalTrackBlockEntity extends TrackBlockEntity {
   public void replaceLanes(Map<TrackLane, TrackMaterial> saved) {
     lanes.clear();
     lanes.putAll(saved);
+    if (!lanes.isEmpty()) baseMaterial = lanes.values().iterator().next().id;
     initializeDefaultLane();
+    restoredTrackData = true;
+    knownTrackMaterials = true;
+    setChanged();
     notifyUpdate();
   }
 
@@ -110,13 +121,6 @@ public class RationalTrackBlockEntity extends TrackBlockEntity {
   public RationalTrackBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
     super(type, pos, state);
     initializeDefaultLane();
-    // These are horizontal physical primitives. Native smoothing assumes a 1 or sqrt(2) body,
-    // moves its ports and invalidates our half-grid joints. Height changes stay in the curves.
-    tilt =
-        new TrackBlockEntityTilt(this) {
-          @Override
-          public void tryApplySmoothing() {}
-        };
   }
 
   public TrackMaterial getBaseMaterial() {
@@ -161,6 +165,8 @@ public class RationalTrackBlockEntity extends TrackBlockEntity {
   public void setBaseMaterial(TrackMaterial material) {
     baseMaterial = material.id;
     lanes.put(TrackLane.of(getBlockState().getValue(RationalTrackBlock.AXIS)), material);
+    restoredTrackData = true;
+    knownTrackMaterials = true;
     setChanged();
     notifyUpdate();
   }
@@ -270,7 +276,9 @@ public class RationalTrackBlockEntity extends TrackBlockEntity {
         .forEach(
             (lane, material) ->
                 rotatedLanes.put(
-                    TrackLane.from(horizontalTransform.applyWithoutOffsetUncentered(lane.vector())),
+                    TrackLane.from(
+                        com.damoc.morerailangle.track.spatial.SpatialPlane.applyExactUncentered(
+                            horizontalTransform, lane.vector())),
                     material));
     lanes.clear();
     lanes.putAll(rotatedLanes);
@@ -281,7 +289,9 @@ public class RationalTrackBlockEntity extends TrackBlockEntity {
           var target =
               BlockPos.containing(
                   Vec3.atCenterOf(worldPosition)
-                      .add(horizontalTransform.applyWithoutOffsetUncentered(delta)));
+                      .add(
+                          com.damoc.morerailangle.track.spatial.SpatialPlane.applyExactUncentered(
+                              horizontalTransform, delta)));
           rotated.put(target, material);
         });
     straightLinks.clear();
@@ -295,6 +305,7 @@ public class RationalTrackBlockEntity extends TrackBlockEntity {
     other.lanes().forEach(lanes::putIfAbsent);
     other.straightLinks().forEach(straightLinks::putIfAbsent);
     other.getConnections().forEach(getConnections()::putIfAbsent);
+    validateConnections();
     restoredTrackData = true;
     com.damoc.morerailangle.schematic.TrackSchematicData.restorePrintedLinks(this);
     notifyUpdate();

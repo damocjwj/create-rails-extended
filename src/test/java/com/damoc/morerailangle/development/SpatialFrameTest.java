@@ -10,7 +10,7 @@ package com.damoc.morerailangle.development;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.damoc.morerailangle.development.spatial.SpatialFrame;
+import com.damoc.morerailangle.track.spatial.SpatialFrame;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
@@ -70,5 +70,37 @@ class SpatialFrameTest {
     assertEquals(-32, bounds.maxX, 1e-12);
     assertEquals(74, bounds.minY, 1e-12);
     assertEquals(81, bounds.maxY, 1e-12);
+  }
+
+  @Test
+  void localYawPreRotationAlignsAllFourCardinalAssemblyDirectionsToIdentity() {
+    net.minecraft.core.Direction[] cardinals = {
+      net.minecraft.core.Direction.EAST,
+      net.minecraft.core.Direction.SOUTH,
+      net.minecraft.core.Direction.WEST,
+      net.minecraft.core.Direction.NORTH
+    };
+    Vec3[] basis = {new Vec3(1, 0, 0), new Vec3(0, 1, 0), new Vec3(0, 0, 1)};
+    for (var travelDir : cardinals) {
+      var assemblyDir = travelDir.getOpposite();
+      float initialYaw = assemblyDir.getClockWise().toYRot();
+      var frame =
+          SpatialFrame.of(Vec3.ZERO, Vec3.atLowerCornerOf(travelDir.getNormal()), new Vec3(0, 1, 0))
+              .withLocalYawDegrees(net.minecraft.util.Mth.wrapDegrees(initialYaw + 180.0f));
+      for (Vec3 v : basis) {
+        assertTrue(
+            frame.rotate(v).distanceTo(v) < 1e-12,
+            "Expected identity for travel dir "
+                + travelDir
+                + " (assemblyDir="
+                + assemblyDir
+                + ", initialYaw="
+                + initialYaw
+                + ") on "
+                + v
+                + ", got "
+                + frame.rotate(v));
+      }
+    }
   }
 }

@@ -75,4 +75,62 @@ class TrackStyleTest {
             raised,
             TrackStyle.resolve("railways:monorail", "railways:monorail")));
   }
+
+  @Test
+  void tielessAndPhantomVariantsResolveAccurateGaugesAndFlags() {
+    var tieless = TrackStyle.resolve("create:standard", "railways:tieless");
+    assertEquals(TrackStyle.STANDARD.railOffset(), tieless.railOffset(), 1e-12);
+    assertFalse(tieless.phantom());
+    assertFalse(tieless.monorail());
+
+    var tielessWide = TrackStyle.resolve("railways:wide_gauge", "railways:tieless_wide");
+    assertEquals(TrackStyle.STANDARD.railOffset() + .5, tielessWide.railOffset(), 1e-12);
+    assertFalse(tielessWide.phantom());
+
+    var tielessNarrow = TrackStyle.resolve("railways:narrow_gauge", "railways:tieless_narrow");
+    assertEquals(TrackStyle.STANDARD.railOffset() - .4375, tielessNarrow.railOffset(), 1e-12);
+    assertFalse(tielessNarrow.phantom());
+
+    var phantomStd = TrackStyle.resolve("railways:universal", "railways:phantom");
+    assertEquals(TrackStyle.STANDARD.railOffset(), phantomStd.railOffset(), 1e-12);
+    assertTrue(phantomStd.phantom());
+
+    var phantomWideGauge = TrackStyle.resolve("railways:wide_gauge", "railways:phantom_wide");
+    assertEquals(TrackStyle.STANDARD.railOffset() + .5, phantomWideGauge.railOffset(), 1e-12);
+    assertTrue(phantomWideGauge.phantom());
+
+    var phantomWideUniversal = TrackStyle.resolve("railways:universal", "railways:phantom_wide");
+    assertEquals(TrackStyle.STANDARD.railOffset() + .5, phantomWideUniversal.railOffset(), 1e-12);
+    assertTrue(phantomWideUniversal.phantom());
+
+    var phantomNarrow = TrackStyle.resolve("railways:narrow_gauge", "railways:phantom_narrow");
+    assertEquals(TrackStyle.STANDARD.railOffset() - .4375, phantomNarrow.railOffset(), 1e-12);
+    assertTrue(phantomNarrow.phantom());
+
+    var phantomFuture = TrackStyle.resolve("railways:universal", "railways:phantom_future_narrow");
+    assertEquals(TrackStyle.STANDARD.railOffset() - .4375, phantomFuture.railOffset(), 1e-12);
+    assertTrue(phantomFuture.phantom());
+  }
+
+  @Test
+  void spatialTurnRadiusAndHandleFactorsScaleWithGauge() {
+    var standard = TrackStyle.resolve("create:standard", "create:andesite");
+    var wide = TrackStyle.resolve("railways:wide_gauge", "railways:create_andesite_wide");
+    var narrow = TrackStyle.resolve("railways:narrow_gauge", "railways:create_andesite_narrow");
+    var monorail = TrackStyle.resolve("railways:monorail", "railways:monorail");
+
+    assertEquals(3.8, narrow.minSpatialTurnRadius(), 1e-12);
+    assertEquals(5.5, standard.minSpatialTurnRadius(), 1e-12);
+    assertEquals(5.5, monorail.minSpatialTurnRadius(), 1e-12);
+    assertEquals(7.0, wide.minSpatialTurnRadius(), 1e-12);
+    assertTrue(narrow.minSpatialTurnRadius() < standard.minSpatialTurnRadius());
+    assertTrue(standard.minSpatialTurnRadius() < wide.minSpatialTurnRadius());
+
+    assertEquals(4.5, narrow.minSpatialTurnHandleFactor(), 1e-12);
+    assertEquals(6.5, standard.minSpatialTurnHandleFactor(), 1e-12);
+    assertEquals(6.5, monorail.minSpatialTurnHandleFactor(), 1e-12);
+    assertEquals(8.5, wide.minSpatialTurnHandleFactor(), 1e-12);
+    assertTrue(narrow.minSpatialTurnHandleFactor() < standard.minSpatialTurnHandleFactor());
+    assertTrue(standard.minSpatialTurnHandleFactor() < wide.minSpatialTurnHandleFactor());
+  }
 }

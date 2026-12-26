@@ -14,11 +14,11 @@ Create: Rails Extended and the previous More Rail Angle are the same mod with di
 
 ### Why does the ZIP from GitHub not work in the mods folder?
 
-The Source code ZIP is not an installable mod. Expand the release's Assets and download create-rails-extended-0.1.14.jar. SHA256SUMS.txt is a download checksum file, not a mod.
+The Source code ZIP is not an installable mod. Expand the release's Assets and download create-rails-extended-0.1.15.jar. SHA256SUMS.txt is a download checksum file, not a mod.
 
 ### Must I rebuild tracks after updating?
 
-No rebuilding is required from 0.1.11.1 to 0.1.12, from 0.1.12 to 0.1.13, or from 0.1.13 to 0.1.14; re-export old schematics. Versions 0.1.9 and earlier have no old-track migration: back up and remove added tracks in the old version, then update and rebuild. See [updating and backups](guide.md#updating-and-backups).
+No rebuilding of existing ground tracks is required from 0.1.11.1 to 0.1.12, 0.1.12 to 0.1.13, 0.1.13 to 0.1.14, or 0.1.14 to 0.1.15; re-export old schematics, and open worlds containing spatial tracks with 0.1.15+. Versions 0.1.9 and earlier have no old-track migration: back up and remove added tracks in the old version, then update and rebuild. See [updating and backups](guide.md#updating-and-backups).
 
 ## Placement and angles
 
@@ -45,6 +45,14 @@ Placement is intentionally blocked until the angle is confirmed, to prevent plac
 ### Why can't I extend a straight at the same angle?
 
 Select a single-line node, keep the same target axis and height, and aim at least one neighboring-node step away. A very close target can snap back onto the start and become invalid. The middle of a long model is not necessarily a node. Read the HUD and Create's failure message instead of relying on the model's visible end alone.
+
+### Why can't I bind a station to spatial curved or angled tracks?
+
+Matching stock Create rules for curved and sloped tracks, station assembly is disabled on spatial curved and angled tracks. Place stations on single-line straight tracks instead. Trains also cannot be disassembled while any carriage occupies a spatial track.
+
+### What should I do when prompted that the twist angle is too large for a single span?
+
+The roll twist across a single spatial span exceeds the safe limit. Insert an intermediate node to split the transition; consecutive twisted spans automatically receive $C^1$ Hermite twist-rate smoothing and twist-adaptive sub-segmented rendering.
 
 ### Should I bypass the warning that a connection cannot start from a junction?
 

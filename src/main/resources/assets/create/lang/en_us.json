@@ -2,5 +2,7 @@
   "create.track.rational_obstructed": "A track span is obstructed or overlaps an incompatible parallel track",
   "create.track.rational_connection_conflict": "This direction or target already has an incompatible connection",
   "create.track.rational_overlay_unsupported": "Horizontal track overlay is not supported here",
-  "create.track.rational_bound_target": "Remove the signal, station or observer binding before adding a crossing"
+  "create.track.rational_bound_target": "Remove the signal, station or observer binding before adding a crossing",
+  "create.track.spatial_twist_too_steep": "Track twist angle is too large for a single span; add an intermediate segment",
+  "create.track.spatial_unsupported": "Surface does not support spatial track placement"
 }

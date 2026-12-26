@@ -11,6 +11,8 @@ package com.damoc.morerailangle.registry;
 import com.damoc.morerailangle.MoreRailAngle;
 import com.damoc.morerailangle.track.RationalTrackBlock;
 import com.damoc.morerailangle.track.RationalTrackBlockEntity;
+import com.damoc.morerailangle.track.spatial.SpatialTrackBlock;
+import com.damoc.morerailangle.track.spatial.SpatialTrackBlockEntity;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.neoforged.bus.api.IEventBus;
@@ -34,6 +36,18 @@ public final class MRAContent {
               () ->
                   BlockEntityType.Builder.of(
                           RationalTrackBlockEntity::new, RATIONAL_TRACK_ANCHOR.get())
+                      .build(null));
+
+  public static final DeferredBlock<SpatialTrackBlock> SPATIAL_TRACK_ANCHOR =
+      BLOCKS.register("spatial_track_anchor", SpatialTrackBlock::new);
+
+  public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SpatialTrackBlockEntity>>
+      SPATIAL_TRACK_ANCHOR_BE =
+          BLOCK_ENTITIES.register(
+              "spatial_track_anchor",
+              () ->
+                  BlockEntityType.Builder.of(
+                          SpatialTrackBlockEntity::new, SPATIAL_TRACK_ANCHOR.get())
                       .build(null));
 
   private MRAContent() {}

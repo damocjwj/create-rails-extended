@@ -9,12 +9,17 @@
 package com.damoc.morerailangle.schematic;
 
 import com.damoc.morerailangle.track.*;
+import com.damoc.morerailangle.track.spatial.SpatialCurves;
+import com.damoc.morerailangle.track.spatial.SpatialPlane;
+import com.damoc.morerailangle.track.spatial.SpatialStraightLinks;
+import com.damoc.morerailangle.track.spatial.SpatialTrackPlacement;
 import com.simibubi.create.AllBlocks;
 import com.simibubi.create.content.schematics.requirement.ItemRequirement;
 import com.simibubi.create.content.trains.track.*;
 import java.util.*;
 import net.createmod.catnip.levelWrappers.SchematicLevel;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.world.item.Item;
@@ -25,6 +30,9 @@ import net.minecraft.world.phys.Vec3;
 
 /** Blueprint-only validation and requirements. Never changes the source world or prices. */
 public final class TrackSchematicData {
+  private static final String RATIONAL_ID = "morerailangle:rational_track_anchor";
+  private static final String SPATIAL_ID = "morerailangle:spatial_track_anchor";
+
   private TrackSchematicData() {}
 
   /** Filter only the exported copy. All offsets here are relative to the template block owner. */
@@ -40,7 +48,11 @@ public final class TrackSchematicData {
     var linksToKeep = new HashMap<BlockPos, ListTag>();
     data.forEach(
         (pos, nbt) -> {
-          if (!nbt.getString("id").equals("morerailangle:rational_track_anchor")) return;
+          String id = nbt.getString("id");
+          if (!id.equals(RATIONAL_ID) && !id.equals(SPATIAL_ID)) return;
+          Direction face =
+              id.equals(RATIONAL_ID) ? Direction.UP : Direction.byName(nbt.getString("FaceNormal"));
+          if (face == null) face = Direction.DOWN;
           var links = nbt.getList("StraightLinks", 10);
           var retained = new ListTag();
           for (int i = 0; i < links.size(); i++) {
@@ -48,10 +60,16 @@ public final class TrackSchematicData {
             var delta = BlockPos.of(link.getLong("Offset"));
             var peer = pos.offset(delta);
             var other = data.get(peer);
-            var axis = RationalAxis.fromDirection(Vec3.atLowerCornerOf(delta));
-            Integer k = axis == null ? null : RationalTrackGeometry.primitiveCount(pos, peer, axis);
-            if (other == null
-                || k == null
+            if (other == null || !other.getString("id").equals(id)) continue;
+            if (id.equals(SPATIAL_ID)) {
+              Direction otherFace = Direction.byName(other.getString("FaceNormal"));
+              if (otherFace != face) continue;
+            }
+            var axis =
+                RationalAxis.fromDirection(
+                    SpatialPlane.toLocalVector(face, Vec3.atLowerCornerOf(delta)));
+            Integer k = axis == null ? null : SpatialPlane.primitiveCount(pos, peer, face, axis);
+            if (k == null
                 || Math.abs(k) != 1
                 || !hasLane(nbt, TrackLane.of(axis))
                 || !hasLane(other, TrackLane.of(axis))) continue;
@@ -76,12 +94,13 @@ public final class TrackSchematicData {
           for (int i = 0; i < curves.size(); i++) {
             var saved = curves.getCompound(i);
             var curve = new BezierConnection(saved, pos);
-            boolean rational =
+            boolean special =
                 involvesRational(curve)
-                    || source.getBlockEntity(origin.offset(pos)) instanceof RationalTrackBlockEntity
+                    || SpatialCurves.isSpatial(curve)
+                    || source.getBlockEntity(origin.offset(pos)) instanceof CarrierTrackNode
                     || source.getBlockEntity(origin.offset(curve.getKey()))
-                        instanceof RationalTrackBlockEntity;
-            if (!rational || hasReverseCurve(data.get(curve.getKey()), curve))
+                        instanceof CarrierTrackNode;
+            if (!special || hasReverseCurve(data.get(curve.getKey()), curve))
               kept.add(saved.copy());
           }
           nbt.put("Connections", kept);
@@ -107,12 +126,17 @@ public final class TrackSchematicData {
     return false;
   }
 
-  public static boolean compatible(
-      RationalTrackBlockEntity existing, RationalTrackBlockEntity incoming) {
+  public static boolean compatible(CarrierTrackNode existing, CarrierTrackNode incoming) {
+    if (existing.getClass() != incoming.getClass()) return false;
+    if (existing.carrierFace() != incoming.carrierFace()) return false;
     if (!existing.lanes().keySet().containsAll(incoming.lanes().keySet())
-        && (existing.boundLocation != null
-            || existing.getLevel() != null
-                && TrackOverlay.bound(existing.getLevel(), existing.getBlockPos()))) return false;
+        && ((existing instanceof TrackBlockEntity be && be.boundLocation != null)
+            || (existing.getLevel() != null
+                && (existing instanceof RationalTrackBlockEntity
+                    ? TrackOverlay.bound(existing.getLevel(), existing.getBlockPos())
+                    : SpatialTrackPlacement.spatialBound(
+                        existing.getLevel(), existing.getBlockPos(), existing.carrierFace())))))
+      return false;
     for (var entry : incoming.straightLinks().entrySet()) {
       var old = existing.straightLinks().get(entry.getKey());
       if (old != null && old != entry.getValue()) return false;
@@ -124,10 +148,10 @@ public final class TrackSchematicData {
     return true;
   }
 
-  public static ItemRequirement requirement(
-      RationalTrackBlockEntity node, BlockGetter destination) {
+  public static ItemRequirement requirement(CarrierTrackNode node, BlockGetter destination) {
     var existing = nodeAt(destination, node.getBlockPos());
     if (existing != null && !compatible(existing, node)) return ItemRequirement.INVALID;
+    Direction face = node.carrierFace();
     Map<Item, Integer> costs = new LinkedHashMap<>();
     node.lanes()
         .forEach(
@@ -137,11 +161,12 @@ public final class TrackSchematicData {
     node.straightLinks()
         .forEach(
             (peer, material) -> {
-              if (!linkPaid(node.getBlockPos(), peer, destination)
-                  && ownsNewLink(node.getBlockPos(), peer, destination)) {
+              if (!linkPaid(node, peer, destination)
+                  && ownsNewLink(node, peer, face, destination)) {
                 var axis =
                     RationalAxis.fromDirection(
-                        Vec3.atLowerCornerOf(peer.subtract(node.getBlockPos())));
+                        SpatialPlane.toLocalVector(
+                            face, Vec3.atLowerCornerOf(peer.subtract(node.getBlockPos()))));
                 if (axis != null) add(costs, material, axis.cost() - 1);
               }
             });
@@ -162,96 +187,129 @@ public final class TrackSchematicData {
     if (count > 0) costs.merge(material.asStack().getItem(), count, Integer::sum);
   }
 
-  private static RationalTrackBlockEntity nodeAt(BlockGetter world, BlockPos pos) {
-    return world != null && world.getBlockEntity(pos) instanceof RationalTrackBlockEntity node
+  private static CarrierTrackNode nodeAt(BlockGetter world, BlockPos pos) {
+    return world != null && world.getBlockEntity(pos) instanceof CarrierTrackNode node
         ? node
         : null;
   }
 
-  private static boolean linkPaid(BlockPos a, BlockPos b, BlockGetter world) {
+  private static boolean linkPaid(CarrierTrackNode owner, BlockPos b, BlockGetter world) {
+    BlockPos a = owner.getBlockPos();
     var first = nodeAt(world, a);
     var second = nodeAt(world, b);
-    return first != null && first.straightLinks().containsKey(b)
-        || second != null && second.straightLinks().containsKey(a);
+    return first != null
+            && first.getClass() == owner.getClass()
+            && first.straightLinks().containsKey(b)
+        || second != null
+            && second.getClass() == owner.getClass()
+            && second.straightLinks().containsKey(a);
   }
 
   /** If exactly one endpoint already has this lane, the newly printed endpoint pays. */
-  private static boolean ownsNewLink(BlockPos a, BlockPos b, BlockGetter world) {
-    var axis = RationalAxis.fromDirection(Vec3.atLowerCornerOf(b.subtract(a)));
+  private static boolean ownsNewLink(
+      CarrierTrackNode owner, BlockPos b, Direction face, BlockGetter world) {
+    BlockPos a = owner.getBlockPos();
+    var axis =
+        RationalAxis.fromDirection(
+            SpatialPlane.toLocalVector(face, Vec3.atLowerCornerOf(b.subtract(a))));
     var first = nodeAt(world, a);
     var second = nodeAt(world, b);
-    boolean hasFirst = first != null && first.hasAxis(axis);
-    boolean hasSecond = second != null && second.hasAxis(axis);
+    boolean hasFirst =
+        first != null
+            && first.getClass() == owner.getClass()
+            && first.carrierFace() == face
+            && first.hasAxis(axis);
+    boolean hasSecond =
+        second != null
+            && second.getClass() == owner.getClass()
+            && second.carrierFace() == face
+            && second.hasAxis(axis);
     return hasFirst != hasSecond ? !hasFirst : a.compareTo(b) < 0;
   }
 
   /**
    * Detached shot data: a free reuse must not persist an unpaid half-link before its owner fires.
    */
-  public static RationalTrackBlockEntity printingCopy(
-      RationalTrackBlockEntity node, Level destination) {
-    var tag = node.saveWithFullMetadata(destination.registryAccess());
+  public static BlockEntity printingCopy(CarrierTrackNode node, Level destination) {
+    var be = (BlockEntity) node;
+    var tag = be.saveWithFullMetadata(destination.registryAccess());
     var kept = new ListTag();
     var links = tag.getList("StraightLinks", 10);
+    Direction face = node.carrierFace();
     for (int i = 0; i < links.size(); i++) {
       var link = links.getCompound(i);
       var peer = node.getBlockPos().offset(BlockPos.of(link.getLong("Offset")));
-      if (linkPaid(node.getBlockPos(), peer, destination)
-          || ownsNewLink(node.getBlockPos(), peer, destination)) kept.add(link);
+      if (linkPaid(node, peer, destination) || ownsNewLink(node, peer, face, destination))
+        kept.add(link);
     }
     tag.put("StraightLinks", kept);
-    return (RationalTrackBlockEntity)
-        BlockEntity.loadStatic(
-            node.getBlockPos(), node.getBlockState(), tag, destination.registryAccess());
+    return BlockEntity.loadStatic(
+        node.getBlockPos(), node.getBlockState(), tag, destination.registryAccess());
   }
 
   /** Reconcile only a saved, paid half-link and a compatible node; never invent a connection. */
-  public static void restorePrintedLinks(RationalTrackBlockEntity node) {
+  public static void restorePrintedLinks(CarrierTrackNode node) {
     var world = node.getLevel();
     if (world == null || world.isClientSide || world instanceof SchematicLevel) return;
+    Direction face = node.carrierFace();
+    boolean rational = node instanceof RationalTrackBlockEntity;
     var changed = new LinkedHashSet<BlockPos>();
     for (var axis : RationalAxis.values()) {
       if (!node.hasAxis(axis)) continue;
       for (int sign : new int[] {-1, 1}) {
-        var pos = axis.offset(node.getBlockPos(), sign, node.getBlockPos().getY());
+        var pos = SpatialPlane.offset(node.getBlockPos(), face, axis, sign);
         if (!world.isLoaded(pos)) continue;
         var peer = nodeAt(world, pos);
-        if (peer == null || !peer.hasAxis(axis)) continue;
+        if (peer == null
+            || peer.getClass() != node.getClass()
+            || peer.carrierFace() != face
+            || !peer.hasAxis(axis)) continue;
         var material = node.straightLinks().get(pos);
         var reverse = peer.straightLinks().get(node.getBlockPos());
         if (material == null) material = reverse;
         if (material == null || reverse != null && reverse != material) continue;
-        RationalStraightLinks.connect(world, node.getBlockPos(), pos, material, changed);
+        if (rational) {
+          RationalStraightLinks.connect(world, node.getBlockPos(), pos, material, changed);
+        } else {
+          SpatialStraightLinks.connect(world, node.getBlockPos(), pos, material, changed);
+        }
       }
     }
-    RationalStraightLinks.flush(world, changed);
+    if (rational) {
+      RationalStraightLinks.flush(world, changed);
+    } else {
+      SpatialStraightLinks.flush(world, changed);
+    }
   }
 
   /** Called after a complete temporary blueprint has loaded/transformed, never on a live level. */
   public static void sanitize(SchematicLevel level) {
-    var nodes = new ArrayList<RationalTrackBlockEntity>();
+    var nodes = new ArrayList<CarrierTrackNode>();
     var tracks = new ArrayList<TrackBlockEntity>();
     level
         .getBlockEntities()
         .forEach(
             be -> {
-              if (be instanceof RationalTrackBlockEntity node) nodes.add(node);
+              if (be instanceof CarrierTrackNode node) nodes.add(node);
               if (be instanceof TrackBlockEntity track) tracks.add(track);
             });
-    var retained = new IdentityHashMap<RationalTrackBlockEntity, Set<BlockPos>>();
+    var retained = new IdentityHashMap<CarrierTrackNode, Set<BlockPos>>();
     for (var node : nodes) {
+      Direction face = node.carrierFace();
       var peers = new HashSet<BlockPos>();
       node.straightLinks()
           .forEach(
               (peer, material) -> {
-                if (!(level.getBlockEntity(peer) instanceof RationalTrackBlockEntity other)) return;
+                if (!(level.getBlockEntity(peer) instanceof CarrierTrackNode other)) return;
+                if (other.getClass() != node.getClass() || other.carrierFace() != face) return;
                 var axis =
                     RationalAxis.fromDirection(
-                        Vec3.atLowerCornerOf(peer.subtract(node.getBlockPos())));
+                        SpatialPlane.toLocalVector(
+                            face, Vec3.atLowerCornerOf(peer.subtract(node.getBlockPos()))));
                 Integer k =
                     axis == null
                         ? null
-                        : RationalTrackGeometry.primitiveCount(node.getBlockPos(), peer, axis);
+                        : SpatialPlane.primitiveCount(node.getBlockPos(), peer, face, axis);
                 if (k != null
                     && Math.abs(k) == 1
                     && node.hasAxis(axis)
@@ -260,7 +318,7 @@ public final class TrackSchematicData {
               });
       retained.put(node, peers);
     }
-    retained.forEach(RationalTrackBlockEntity::retainSchematicLinks);
+    retained.forEach(CarrierTrackNode::retainSchematicLinks);
     for (var track : tracks)
       track
           .getConnections()
@@ -268,15 +326,17 @@ public final class TrackSchematicData {
           .removeIf(
               entry -> {
                 var curve = entry.getValue();
-                if (!(track instanceof RationalTrackBlockEntity)
-                    && !(level.getBlockEntity(entry.getKey()) instanceof RationalTrackBlockEntity)
-                    && !involvesRational(curve)) return false;
+                if (!(track instanceof CarrierTrackNode)
+                    && !(level.getBlockEntity(entry.getKey()) instanceof CarrierTrackNode)
+                    && !involvesRational(curve)
+                    && !SpatialCurves.isSpatial(curve)) return false;
                 return !(level.getBlockEntity(entry.getKey()) instanceof TrackBlockEntity other)
                     || !other.getConnections().containsKey(track.getBlockPos());
               });
   }
 
   public static boolean involvesRational(BezierConnection curve) {
+    if (CenteredCurve.active(curve)) return true;
     return RationalAxis.fromDirection(curve.axes.getFirst()) != null
         || RationalAxis.fromDirection(curve.axes.getSecond()) != null;
   }

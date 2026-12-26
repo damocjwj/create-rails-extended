@@ -9,10 +9,17 @@
 package com.damoc.morerailangle.mixin;
 
 import com.damoc.morerailangle.track.*;
+import com.damoc.morerailangle.track.spatial.SpatialPlane;
+import com.damoc.morerailangle.track.spatial.SpatialStraightLinks;
+import com.damoc.morerailangle.track.spatial.SpatialTrackBlock;
+import com.damoc.morerailangle.track.spatial.SpatialTrackBlockEntity;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.simibubi.create.AllDataComponents;
 import com.simibubi.create.content.trains.track.*;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.ItemStack;
@@ -41,8 +48,68 @@ abstract class StandaloneTrackCostMixin {
     var context = item.updatePlacementContext(new BlockPlaceContext(use));
     if (context == null || !context.canPlace()) return original.call(use);
     var state = item.getPlacementState(use);
-    if (state == null || !(state.getBlock() instanceof RationalTrackBlock))
-      return original.call(use);
+    if (state == null) return original.call(use);
+    if (state.getBlock() instanceof SpatialTrackBlock
+        && SpatialTrackBlock.rationalAxis(state) != null) {
+      var pos = context.getClickedPos();
+      var face = state.getValue(SpatialTrackBlock.NORMAL);
+      var axis = SpatialTrackBlock.rationalAxis(state);
+      var mat = TrackMaterial.fromItem(item);
+      var style = TrackStyle.of(mat);
+      if (!SpatialPlane.clearance(level, pos, face, axis, RationalTrackGeometry.CORE_SPAN, style)) {
+        return InteractionResult.FAIL;
+      }
+      List<BlockPos> linkPeers = new ArrayList<>(2);
+      int extra = 0;
+      for (int sign : new int[] {-1, 1}) {
+        BlockPos peer = SpatialPlane.offset(pos, face, axis, sign);
+        if (level.getBlockEntity(peer) instanceof SpatialTrackBlockEntity sbe
+            && sbe.carrierFace() == face
+            && sbe.hasAxis(axis)
+            && !sbe.straightLinks().containsKey(pos)) {
+          var selfSpan =
+              new RationalTrackGeometry.Span(
+                  sign < 0 ? axis.length() / 2.0 : -RationalTrackGeometry.CORE_HALF_LENGTH,
+                  sign > 0 ? axis.length() / 2.0 : -RationalTrackGeometry.CORE_HALF_LENGTH);
+          var peerSpan =
+              new RationalTrackGeometry.Span(
+                  sign > 0 ? axis.length() / 2.0 : -RationalTrackGeometry.CORE_HALF_LENGTH,
+                  sign < 0 ? axis.length() / 2.0 : -RationalTrackGeometry.CORE_HALF_LENGTH);
+          if (!SpatialPlane.clearance(level, pos, face, axis, selfSpan, style)
+              || !SpatialPlane.clearance(level, peer, face, axis, peerSpan, style)) {
+            return InteractionResult.FAIL;
+          }
+          linkPeers.add(peer);
+          extra += axis.cost() - 1;
+        }
+      }
+      int cost = 1 + extra;
+      if (!player.isCreative() && TrackInventory.count(player, item) < cost) {
+        if (!level.isClientSide)
+          player.displayClientMessage(
+              com.simibubi.create.foundation.utility.CreateLang.translateDirect(
+                  "track.not_enough_tracks"),
+              true);
+        return InteractionResult.FAIL;
+      }
+      var before = level.getBlockState(pos);
+      var result = original.call(use);
+      if (!level.isClientSide
+          && result.consumesAction()
+          && before.canBeReplaced()
+          && level.getBlockState(pos).getBlock() instanceof SpatialTrackBlock
+          && level.getBlockState(pos).getValue(SpatialTrackBlock.NORMAL) == face
+          && SpatialTrackBlock.rationalAxis(level.getBlockState(pos)) == axis) {
+        if (!player.isCreative() && cost > 1) TrackInventory.consume(player, item, cost - 1);
+        for (BlockPos peer : linkPeers) {
+          if (SpatialTrackBlock.getAnchor(level, peer) != null) {
+            SpatialStraightLinks.connect(level, pos, peer, mat);
+          }
+        }
+      }
+      return result;
+    }
+    if (!(state.getBlock() instanceof RationalTrackBlock)) return original.call(use);
     var pos = context.getClickedPos();
     var axis = state.getValue(RationalTrackBlock.AXIS);
     var plan = RationalPlacementPlan.standalone(level, pos, axis, TrackMaterial.fromItem(item));

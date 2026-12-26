@@ -17,17 +17,13 @@ import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 @Mod("morerailangle_development")
 public final class DevelopmentMod {
   public DevelopmentMod(IEventBus bus) {
-    com.damoc.morerailangle.development.spatial.SpatialTrackContent.register(bus);
-    if (com.damoc.morerailangle.development.spatial.SpatialTrackContent.enabled())
-      bus.addListener(
-          (RegisterGameTestsEvent event) ->
-              event.register(com.damoc.morerailangle.development.spatial.SpatialGameTests.class));
     bus.addListener(
-        (RegisterGameTestsEvent event) ->
-            event.register(com.damoc.morerailangle.gametest.PerformanceRegressionGameTests.class));
-    bus.addListener((RegisterGameTestsEvent event) -> event.register(RationalTrackGameTests.class));
-    bus.addListener(
-        (RegisterGameTestsEvent event) ->
-            event.register(com.damoc.morerailangle.gametest.SchematicTrackGameTests.class));
+        (RegisterGameTestsEvent event) -> {
+          event.register(com.damoc.morerailangle.gametest.PerformanceRegressionGameTests.class);
+          event.register(RationalTrackGameTests.class);
+          event.register(com.damoc.morerailangle.gametest.SchematicTrackGameTests.class);
+          event.register(com.damoc.morerailangle.gametest.SpatialPlacementGameTests.class);
+          event.register(com.damoc.morerailangle.development.spatial.SpatialGameTests.class);
+        });
   }
 }

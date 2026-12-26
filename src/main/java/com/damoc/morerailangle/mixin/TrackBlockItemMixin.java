@@ -35,9 +35,10 @@ abstract class TrackBlockItemMixin {
     Level level = args.get(0);
     Player player = args.get(1);
     BlockPos rawTarget = args.get(2);
+    net.minecraft.world.level.block.state.BlockState candidateState = args.get(3);
     ItemStack stack = args.get(4);
     RationalTrackTargeting.ResolvedTarget target =
-        RationalTrackTargeting.resolve(level, player, rawTarget, stack);
+        RationalTrackTargeting.resolve(level, player, rawTarget, candidateState, stack);
     if (target == null) {
       return;
     }

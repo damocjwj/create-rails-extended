@@ -37,6 +37,24 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /** Expands Create's rational straight extents into complete physical primitives. */
 @Mixin(value = TrackPlacement.class, remap = false)
 abstract class TrackPlacementMixin {
+  @Inject(method = "tryConnect", at = @At("HEAD"), cancellable = true, require = 1)
+  private static void morerailangle$trySpatialConnect(
+      Level level,
+      Player player,
+      BlockPos pos2,
+      BlockState state2,
+      ItemStack stack,
+      boolean girder,
+      boolean maximiseTurn,
+      CallbackInfoReturnable<TrackPlacement.PlacementInfo> cir) {
+    if (com.damoc.morerailangle.track.spatial.SpatialTrackPlacement.handles(
+        level, pos2, state2, stack)) {
+      cir.setReturnValue(
+          com.damoc.morerailangle.track.spatial.SpatialTrackPlacement.tryConnect(
+              level, player, pos2, state2, stack, girder, maximiseTurn));
+    }
+  }
+
   @org.spongepowered.asm.mixin.injection.ModifyVariable(
       method = "placeTracks",
       at = @At("HEAD"),

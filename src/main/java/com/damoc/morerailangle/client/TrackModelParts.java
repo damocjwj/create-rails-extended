@@ -21,8 +21,8 @@ import net.neoforged.neoforge.client.event.ModelEvent;
 /**
  * Optional resource adapter. No Railways classes are referenced or loaded on either distribution.
  */
-final class TrackModelParts {
-  record BeamPart(PartialModel model, double centerHeight) {}
+public final class TrackModelParts {
+  public record BeamPart(PartialModel model, double centerHeight) {}
 
   private static List<BeamPart> monorail = List.of();
 
@@ -44,11 +44,11 @@ final class TrackModelParts {
         height);
   }
 
-  static List<BeamPart> monorail() {
+  public static List<BeamPart> monorail() {
     return monorail;
   }
 
-  static RenderType renderType(TrackMaterial material) {
+  public static RenderType renderType(TrackMaterial material) {
     // PhantomSpriteManager changes the source sprite's visibility; retain its alpha, not a fake
     // model.
     return TrackStyle.of(material).phantom() ? RenderType.translucent() : RenderType.cutoutMipped();

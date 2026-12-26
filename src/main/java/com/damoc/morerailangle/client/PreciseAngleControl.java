@@ -95,7 +95,18 @@ public final class PreciseAngleControl {
     hand = effective;
     item = mc.player.getItemInHand(effective).getItem();
     active = true;
-    send(TrackAngleResolver.indexOf(snapshot.axis()), hand);
+    if (snapshot.state().getBlock()
+        instanceof com.damoc.morerailangle.track.spatial.SpatialTrackBlock) {
+      var normal =
+          snapshot.state().getValue(com.damoc.morerailangle.track.spatial.SpatialTrackBlock.NORMAL);
+      var local =
+          com.damoc.morerailangle.track.spatial.SpatialPlane.toLocalVector(normal, snapshot.axis());
+      int index =
+          TrackAngleResolver.indexOf(new net.minecraft.world.phys.Vec3(local.x, 0, local.z));
+      send(AngleLockState.SPATIAL_AXIS_OFFSET + index, hand);
+    } else {
+      send(TrackAngleResolver.indexOf(snapshot.axis()), hand);
+    }
   }
 
   @SubscribeEvent
@@ -105,7 +116,8 @@ public final class PreciseAngleControl {
       return;
     if (hand != AngleLockState.effectiveHand(mc.player)
         || item != mc.player.getItemInHand(hand).getItem()) return;
-    if (RationalTrackPreview.snapshot() == null) return;
+    var snapshot = RationalTrackPreview.snapshot();
+    if (snapshot == null) return;
     var value = AngleLockState.get(mc.player);
     if (value == null || value.axis() < 0) return;
     if (event.getScrollDeltaY() == 0) return;
@@ -114,7 +126,13 @@ public final class PreciseAngleControl {
     int steps = (int) scroll;
     if (steps == 0) return;
     scroll -= steps;
-    send(Math.floorMod(value.axis() + steps, TrackAngleResolver.candidates().size()), hand);
+    int base = AngleLockState.candidateIndex(value.axis());
+    if (base < 0) return;
+    boolean isSpatial =
+        snapshot.state().getBlock()
+            instanceof com.damoc.morerailangle.track.spatial.SpatialTrackBlock;
+    int next = Math.floorMod(base + steps, TrackAngleResolver.candidates().size());
+    send((isSpatial ? AngleLockState.SPATIAL_AXIS_OFFSET : 0) + next, hand);
   }
 
   @SubscribeEvent

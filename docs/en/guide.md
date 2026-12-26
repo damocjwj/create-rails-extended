@@ -2,7 +2,7 @@
 
 [Home](../../README.en.md) · [简体中文](../zh-CN/guide.md) · [Gallery](gallery.md) · [FAQ](faq.md)
 
-This guide covers **Create: Rails Extended 0.1.14**. Your tool is a normal Create track item; no extra planner is required.
+This guide covers **Create: Rails Extended 0.1.15**. Your tool is a normal Create track item; no extra planner is required.
 
 [Installation](#installation-and-preparation) · [First track](#placing-your-first-track) · [Controls](#angles-and-controls) · [Costs](#survival-material-costs) · [Signals](#crossings-branches-and-signals) · [Schematics](#copying-schematics) · [Jade](#jade-names-and-icons-optional) · [Updating](#updating-and-backups)
 
@@ -142,6 +142,15 @@ See [actual standard, wide, narrow and monorail transitions](gallery.md#optional
 - Empty blocks between nodes have no persistent placeholder protection. Other blocks can still be placed into a track later.
 - An isolated node can remain in the world and be extended, but connect it into an actual route before using stations, signals or trains.
 
+## 3D spatial railways (walls and ceilings, 0.1.15)
+
+Aim the same ordinary Create (or supported Steam 'n' Rails) track item at a block side or underside to place spatial track nodes (`morerailangle:spatial_track_anchor`):
+
+- **20 axes on all six faces:** floors, north/south/east/west walls and ceilings each support stock cardinal/45° plus `1:2`, `1:3`, `3:4` and `1:6` undirected axes. The HUD displays the active face and in-plane angle, retaining Alt/scroll locking, in-plane crossings, and identical survival track/link costs and refunds.
+- **Cross-plane curves and continuous smoothing:** connect floors to walls and ceilings, build inner/outer helices, or twist along an axis. Multi-span out-of-plane chains, 3D curved ground spirals, monorail slopes and crests/valleys automatically collapse intermediate single-line nodes to face centers with RMF frames and $C^1$ Hermite twist-rate smoothing; flat continuations stay unchanged, and breaking a side automatically un-smooths the anchor. Excessively steep single-span twists prompt you to split the transition (`create.track.spatial_twist_too_steep`).
+- **Trains, camera roll and seated controls:** bogeys, carriages, couplings and seated passenger models follow 3D track frames. Seated players receive gimbal-lock-free seat-local camera roll with smooth entry/exit view handoff, rotated 3D raycasting (allowing seated right-click interaction with train controls), and collision-safe dismount offsets.
+- **Facility and disassembly limits:** station assembly is blocked on spatial curved/angled tracks, and train disassembly is blocked while any carriage occupies a spatial track. Schematics, the Schematicannon and 3D X/Y/Z rotations and mirrors preserve spatial anchors, straight links, smoothed curves and twist rates.
+
 <a id="copying-schematics"></a>
 
 ## Copying schematics (0.1.13)
@@ -166,6 +175,7 @@ The real source mod and registry ID are unchanged. Advanced debugging may still 
 Close the game and back up your world before updating. Remove the old More Rail Angle / morerailangle JAR, then install the new one: they are the same mod and must not coexist.
 
 - **0.1.11.1 → 0.1.12:** no track rebuilding is required; rebranding does not change saved track data.
+- **0.1.14 → 0.1.15:** no rebuilding of existing ground tracks is required. Worlds containing newly placed spatial tracks require 0.1.15+.
 - **0.1.13 → 0.1.14:** no rebuilding required. Shape queries, destruction particles and English metadata are corrected without save changes.
 - **0.1.12 → 0.1.13:** no rebuilding required. Re-export old schematics: material or connection data missing from an old blueprint cannot be recovered automatically.
 - **0.1.10.4 → 0.1.11 / 0.1.12:** existing geometry and data are retained, with updated model layout. Back up first.

@@ -9,7 +9,7 @@ version="${mod_version}"
 displayName="${mod_name}"
 authors="damocjwj"
 displayURL="https://github.com/damocjwj/create-rails-extended"
-description='''Build tracks at more angles with familiar Create track items. Features short nodes that extend into straight runs, precise Alt angle selection, crossings, and optional Steam 'n' Rails track styles.'''
+description='''Build tracks at more angles and in 3D space across floors, walls, and ceilings with familiar Create track items. Features 20 in-plane axes, smooth 3D curves and twists, precise Alt angle selection, crossings, schematics, and optional Steam 'n' Rails track styles.'''
 
 [[mixins]]
 config="morerailangle.mixins.json"

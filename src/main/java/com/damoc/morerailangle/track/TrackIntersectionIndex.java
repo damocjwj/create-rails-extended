@@ -8,6 +8,7 @@
  */
 package com.damoc.morerailangle.track;
 
+import com.damoc.morerailangle.track.spatial.SpatialCurves;
 import com.simibubi.create.content.trains.graph.TrackEdge;
 import com.simibubi.create.content.trains.graph.TrackNode;
 import java.util.*;
@@ -93,7 +94,7 @@ public final class TrackIntersectionIndex {
       }
       result = result.minmax(curve.getBounds());
     }
-    return result.inflate(1e-5);
+    return result.inflate(SpatialCurves.isSpatialEdge(edge) ? 2.75 : 1e-5);
   }
 
   private static List<Cell> cells(AABB box, ResourceKey<Level> dimension) {
