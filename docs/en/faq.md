@@ -46,13 +46,25 @@ Placement is intentionally blocked until the angle is confirmed, to prevent plac
 
 Select a single-line node, keep the same target axis and height, and aim at least one neighboring-node step away. A very close target can snap back onto the start and become invalid. The middle of a long model is not necessarily a node. Read the HUD and Create's failure message instead of relying on the model's visible end alone.
 
-### Why can't I bind a station to spatial curved or angled tracks?
+### Why can't I assemble trains on spatial, angled or curved tracks?
 
-Matching stock Create rules for curved and sloped tracks, station assembly is disabled on spatial curved and angled tracks. Place stations on single-line straight tracks instead. Trains also cannot be disassembled while any carriage occupies a spatial track.
+Scheduled station stops remain valid on single-line unsmoothed straight tracks (including on walls and ceilings). Matching stock Create rules, however, **train assembly and disassembly are restricted to flat, unsmoothed, single-line cardinal (X/Z) ground tracks**—not spatial, angled, curved or center-smoothed tracks. Trains also cannot be disassembled while any carriage occupies a spatial track segment.
+
+### What does "Surface does not support spatial track placement" mean?
+
+Wall and ceiling nodes require a non-track block with a non-empty collision shape directly behind the attached face (they cannot float in air or attach to the back of another track). Place a solid supporting block behind that face first.
+
+### Why did interior nodes in a helix or twist automatically collapse into a smooth curve?
+
+Matching Create's slope-smoothing rules, an unbound, straight-link-free single-line intermediate node sitting between out-of-plane curves, twists, 3D spirals or crests/valleys automatically collapses to its face center with relaxed tangents and C¹ Hermite twist-rate smoothing. Flat continuations in the same plane leave the endpoint unsmoothed, and breaking either side automatically restores the unsmoothed node.
 
 ### What should I do when prompted that the twist angle is too large for a single span?
 
-The roll twist across a single spatial span exceeds the safe limit. Insert an intermediate node to split the transition; consecutive twisted spans automatically receive $C^1$ Hermite twist-rate smoothing and twist-adaptive sub-segmented rendering.
+The roll twist across a single spatial span exceeds the safe limit (**125°**). Insert an intermediate node to split the transition; consecutive twisted spans automatically receive C¹ Hermite twist-rate smoothing and twist-adaptive sub-segmented rendering.
+
+### Can I operate Train Controls while seated on a spatial train?
+
+Yes. Seated players receive gimbal-lock-free seat-local camera roll, smooth entry/exit view handoff and rotated 3D raycasting, so you can right-click **Train Controls** directly while seated on wall, ceiling or tilted tracks. Dismounting automatically searches for a collision-safe offset.
 
 ### Should I bypass the warning that a connection cannot start from a junction?
 
@@ -74,7 +86,7 @@ Arbitrary connection points inside a primitive are not supported. Select near it
 
 ### Why does Jade's track name differ from the debug ID?
 
-Jade displays the node's saved material name and icon; mixed-material crossings show Generic Crossing. The underlying block still belongs to this add-on, so its registry ID and source are not disguised as Create or Steam 'n' Rails. Before material data arrives from the server, its technical node name may appear briefly.
+Jade displays the saved track material's name and icon on both ground (`morerailangle:rational_track_anchor`) and spatial (`morerailangle:spatial_track_anchor`) nodes; mixed-material crossings show Generic Crossing. The underlying block still belongs to this add-on, so its registry ID and source are not disguised as Create or Steam 'n' Rails. Before material data arrives from the server, its technical node name may appear briefly.
 
 ### Why does a copied schematic not connect to nodes outside the selection?
 

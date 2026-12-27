@@ -40,4 +40,4 @@ Four separate captures with the **Steam 'n' Rails 1.21.1 community port 0.2.1 / 
 
 ## Image provenance
 
-New demonstration worlds were built using actual placement and connection logic, without changing the mod's behavior. Decorative headings are captions, not in-game features. No generative image synthesis or inpainting was used; see the [image notes and rights](../images/showcase/README.md). Schematics and Jade are explained in the [guide](guide.md); no mock gameplay has been created for features not photographed here.
+New demonstration worlds were built using actual placement and connection logic, without changing the mod's behavior. Decorative headings are captions, not in-game features. No generative image synthesis or inpainting was used; see the [image notes and rights](../images/showcase/README.md). 3D spatial railways, schematics and Jade are explained in the [guide](guide.md); no mock gameplay has been created for features not photographed here.

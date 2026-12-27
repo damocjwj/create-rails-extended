@@ -4,7 +4,7 @@
 
 This guide covers **Create: Rails Extended 0.1.15**. Your tool is a normal Create track item; no extra planner is required.
 
-[Installation](#installation-and-preparation) · [First track](#placing-your-first-track) · [Controls](#angles-and-controls) · [Costs](#survival-material-costs) · [Signals](#crossings-branches-and-signals) · [Schematics](#copying-schematics) · [Jade](#jade-names-and-icons-optional) · [Updating](#updating-and-backups)
+[Installation](#installation-and-preparation) · [First track](#placing-your-first-track) · [Controls](#angles-and-controls) · [Costs](#survival-material-costs) · [Signals](#crossings-branches-and-signals) · [3D spatial](#3d-spatial-railways) · [Schematics](#copying-schematics) · [Jade](#jade-names-and-icons-optional) · [Updating](#updating-and-backups)
 
 ## Installation and preparation
 
@@ -31,7 +31,7 @@ Extension occurs only on a side with a straight connection. A curve does not str
 
 ## Placing your first track
 
-1. Hold a Create track item in your main hand and aim at a location with enough space.
+1. Hold a Create track item in your main hand and aim at a location with enough space (a floor, or the side/underside of a solid non-track block; see [3D spatial railways](#3d-spatial-railways) for walls and ceilings).
 2. Turn horizontally and watch the angle HUD. Automatic selection chooses the nearest stock or added direction.
 3. Right-click when the desired added angle is shown to place a short node. Cardinal and 45° candidates still use Create's normal placement rules.
 4. Placing a node does not select it automatically. Right-click it again to choose a connection start.
@@ -54,7 +54,7 @@ After choosing a start, select another angle for an empty target, or point at an
 
 Create's length, slope and turning-space restrictions still apply. The default placement can leave straight approaches before the turn. Hold the sprint key, left Ctrl by default, to devote more space to a smoother curve. This does not bypass insufficient-space restrictions.
 
-Longer integer steps mean coarser changes to where a turn begins. Move the target or build a straight approach first if necessary. Additional horizontal angles do not imply support for arbitrary overlapping slope tracks.
+Longer integer steps mean coarser changes to where a turn begins. Move the target or build a straight approach first if necessary. Overlapping slopes within one block are not supported; for cross-plane climbs, helices and multi-span smoothing, see [3D spatial railways](#3d-spatial-railways).
 
 ![Actual green curved preview with a locked angle and Create's normal connection prompt](../images/showcase/04-preview-en.png)
 
@@ -69,7 +69,7 @@ Longer integer steps mean coarser changes to where a turn begins. Move the targe
 
 Each family has rotated and mirrored variants. With stock cardinal and diagonal directions, there are 20 undirected axes. The family name describes the ratio; a 1:2 HUD can therefore show +1:+2 or -2:+1 as well as +2:+1.
 
-Angles range from 0° up to, but not including, 180°. They describe an undirected axis: reversing a straight may leave the angle unchanged while reversing the signs of ΔX:ΔZ. Sloped stock tracks show their horizontal projection, not a gradient reading.
+Angles range from 0° up to, but not including, 180°. They describe an undirected axis: reversing a straight may leave the angle unchanged while reversing the signs of the direction ratio. Floors display **Horizontal angle**; walls and ceilings display their attached surface (such as **North wall angle** or **Ceiling angle**). Sloped tracks show their in-plane projection, not a gradient reading.
 
 | Action | Control |
 | --- | --- |
@@ -116,19 +116,19 @@ In survival, removing a node returns its material and separately refunds removed
 
 ## Crossings, branches and signals
 
-Different horizontal lines may cross or share a block. An undirected axis can only occur once in the same node. A crossing can also lie between two nodes; not every intersection is a selectable node.
+Different in-plane lines (on floors, walls or ceilings) may cross or share a block. An undirected axis can only occur once in the same node. A crossing can also lie between two nodes; not every intersection is a selectable node.
 
 **Crossing does not create a route change.** Build an actual connecting curve to move between lines. You can attach a curved branch to a straight, but cannot start a connection directly from a multi-axis crossing block.
 
-Bind signals and stations to single-line segments before or after the crossing. A node already holding a bound facility must have that binding removed before it is converted to a multi-axis crossing; place the facility appropriately afterward.
+Bind signals, observers and scheduled station stops to single-line, unsmoothed straight segments (including on walls and ceilings)—not multi-axis crossings or center-smoothed interior nodes. A node already holding a bound facility must have that binding removed before it is converted to a multi-axis crossing; place the facility appropriately afterward. **Train assembly and disassembly are restricted to flat, unsmoothed, single-line cardinal (X/Z) ground tracks**, and disassembly is blocked while any carriage occupies a spatial track segment.
 
-Crossing conflicts integrate with Create signal sections. Place sensible signals around conflict areas and check the layout with test trains. Unsignaled crossings are not automatically collision-proof. Complete railway operations and all chained-signal arrangements have not been exhaustively validated.
+In-plane crossings and 3D carriage-envelope conflicts integrate with Create signal sections. Place sensible signals around conflict areas and check the layout with test trains. Unsignaled crossings are not automatically collision-proof. Complete railway operations and all chained-signal arrangements have not been exhaustively validated.
 
 ## Materials, paving and Steam 'n' Rails
 
-New track takes the corresponding held item's material. Reused track keeps its existing material. Offhand paving and metal girders follow Create's normal rules. The mod does not automatically create a usable gauge transition between incompatible track types.
+New track takes the corresponding held item's material. Reused track keeps its existing material. Offhand paving and metal girders follow Create's normal rules, and spatial 3D curves support offhand **Metal Girders** following the true 3D helical roll. The mod does not automatically create a usable gauge transition between incompatible track types.
 
-With the Steam 'n' Rails 1.21.1 community port 0.2.1, standard, wide, narrow, monorail and standard/wide/narrow phantom track models, selection and previews have been checked. Unlisted universal materials, track casings, decorative slabs and other versions are not guaranteed compatible.
+With the Steam 'n' Rails 1.21.1 community port 0.2.1, standard, wide, narrow, monorail and standard/wide/narrow phantom track models, selection and previews have been checked across added ground angles, spatial planes and twisted 3D curves, including prevention of the 1-tick Andesite flash on right-click placement. Twist-adaptive sub-segmentation keeps monorail I-beam flanges and dual rails continuous on twisted spans. Unlisted universal materials, track casings, decorative slabs and other versions are not guaranteed compatible.
 
 Monorail's green preview lines may be wider than the beam model. This add-on follows upstream preview behavior instead of adding a separate correction. Phantom track has visibility rules; a hidden model is not necessarily missing track. Check held items and the upstream visibility conditions first.
 
@@ -142,24 +142,41 @@ See [actual standard, wide, narrow and monorail transitions](gallery.md#optional
 - Empty blocks between nodes have no persistent placeholder protection. Other blocks can still be placed into a track later.
 - An isolated node can remain in the world and be extended, but connect it into an actual route before using stations, signals or trains.
 
+<a id="3d-spatial-railways"></a>
+
 ## 3D spatial railways (walls and ceilings, 0.1.15)
 
-Aim the same ordinary Create (or supported Steam 'n' Rails) track item at a block side or underside to place spatial track nodes (`morerailangle:spatial_track_anchor`):
+### Placing on walls and ceilings
 
-- **20 axes on all six faces:** floors, north/south/east/west walls and ceilings each support stock cardinal/45° plus `1:2`, `1:3`, `3:4` and `1:6` undirected axes. The HUD displays the active face and in-plane angle, retaining Alt/scroll locking, in-plane crossings, and identical survival track/link costs and refunds.
-- **Cross-plane curves and continuous smoothing:** connect floors to walls and ceilings, build inner/outer helices, or twist along an axis. Multi-span out-of-plane chains, 3D curved ground spirals, monorail slopes and crests/valleys automatically collapse intermediate single-line nodes to face centers with RMF frames and $C^1$ Hermite twist-rate smoothing; flat continuations stay unchanged, and breaking a side automatically un-smooths the anchor. Excessively steep single-span twists prompt you to split the transition (`create.track.spatial_twist_too_steep`).
-- **Trains, camera roll and seated controls:** bogeys, carriages, couplings and seated passenger models follow 3D track frames. Seated players receive gimbal-lock-free seat-local camera roll with smooth entry/exit view handoff, rotated 3D raycasting (allowing seated right-click interaction with train controls), and collision-safe dismount offsets.
-- **Facility and disassembly limits:** station assembly is blocked on spatial curved/angled tracks, and train disassembly is blocked while any carriage occupies a spatial track. Schematics, the Schematicannon and 3D X/Y/Z rotations and mirrors preserve spatial anchors, straight links, smoothed curves and twist rates.
+Aim the same ordinary Create (or supported Steam 'n' Rails) track item at a block side or underside to place spatial track nodes (`morerailangle:spatial_track_anchor`). Floors (`UP`), ceilings (`DOWN`) and north/south/east/west walls each support stock cardinal/45° plus `1:2`, `1:3`, `3:4` and `1:6` (all 20 undirected axes), short nodes extending into straight runs, in-plane crossings, Alt/scroll locking, and identical survival track/link costs and refunds.
+
+Wall and ceiling nodes require a **non-track block with a non-empty collision shape** directly behind the attached face; otherwise placement reports **Surface does not support spatial track placement** (`create.track.spatial_unsupported`). On non-floor faces, the HUD identifies the active surface (e.g., **North wall angle**, **Ceiling angle**).
+
+### Cross-plane curves, helices and twists
+
+Start from any single-line node to connect across planes or twist along an axis—building floor-wall-ceiling climbs, inner/outer helices in any supported ratio, and barrel-roll transitions. Curves use double-reflection rotation-minimizing frames (RMF) and curvature-optimized 3D Bezier handles, with offhand **Metal Girder** support. A single span's roll twist cannot exceed **125°**; larger twists prompt you to split the transition (`create.track.spatial_twist_too_steep`).
+
+### Multi-span continuous smoothing and adaptive rendering
+
+Matching Create's slope-smoothing behavior, an unbound, straight-link-free single-line intermediate node sitting between out-of-plane curves, axial twists, 3D curved ground spirals, monorail slopes or crests/valleys automatically collapses to its face center with relaxed tangents and C¹ cubic Hermite roll-rate (`TwistRate`) smoothing. If the next segment continues flat in the same plane, the endpoint remains unsmoothed; breaking either side automatically restores the unsmoothed node while preserving survival track and girder refunds.
+
+Render-only twist-adaptive sub-segmentation (targeting `<= 1.5°` roll step) tracks true 3D helical chords for dual rails, monorail I-beam flanges and girders without altering sleeper spacing or `TrackGraph` physics cost.
+
+### Trains, camera roll and facility rules
+
+Bogeys, carriages, couplings and seated passenger models follow 3D track frames. Seated players receive gimbal-lock-free seat-local camera roll with smooth entry/exit view handoff and rotated 3D raycasting—**allowing direct right-click interaction with Train Controls while seated**—plus collision-safe dismount offsets.
+
+Signals, observers and scheduled station stops remain valid on single-line unsmoothed straight tracks on walls and ceilings, but **train assembly (creating a new train) and disassembly are restricted to flat, unsmoothed, single-line cardinal (X/Z) ground tracks**, and disassembly is blocked while any carriage occupies a spatial track segment.
 
 <a id="copying-schematics"></a>
 
-## Copying schematics (0.1.13)
+## Copying schematics
 
-Select and save an area with Create's Schematic and Quill, then deploy, horizontally rotate or mirror it using Create's controls. Use creative instant printing or a Schematicannon; no extra tool is needed.
+Select and save an area with Create's Schematic and Quill, then deploy with **horizontal or full 3D X/Y/Z rotation** and mirroring using Create's controls. Use creative instant printing or a Schematicannon; no extra tool is needed.
 
 - **Select both endpoint nodes of every connection you want to keep.** Straight links require both endpoints inside the selection. Selecting just one creates a short node, not an extension into the old railway outside the selection.
-- Curves involving this mod's nodes also require both complete endpoints. Curves are kept whole, not clipped at the selection boundary; the middle of a curve may extend outside that boundary.
-- Each axis retains its material, including mixed crossings. Supply the corresponding regular track items, not a technical node item.
+- Curves and spatial 3D curves involving this mod's nodes also require both complete endpoints. Curves are kept whole, not clipped at the selection boundary; the middle of a curve may extend outside that boundary.
+- Spatial nodes, straight links, per-axis materials (including mixed crossings), smoothed 3D curves and twist rates are preserved across 3D rotations and mirrors. Supply the corresponding regular track items, not a technical node item.
 - The material table above still applies. A two-way straight link is charged once; identical existing tracks are not charged again. If only one endpoint is new, it pays for the missing link. Curves and girders use Create's costs.
 - Refill missing materials and resume through Create's cannon controls. Replacement settings, incompatible targets and world borders can still cause skipped positions. Finishing a print does not guarantee that every requested track was placed.
 - Check joints, materials and signal sections before operating trains. Tracks outside the selection and the original world's train-occupancy state are not copied. Multiplayer and full train operations still require scenario-specific validation.
@@ -168,7 +185,7 @@ Select and save an area with Create's Schematic and Quill, then deploy, horizont
 
 Single-material nodes, including same-material crossings, display the saved track material's name and item icon. This includes wide, narrow, monorail and phantom tracks. Mixed-material or mixed-style crossings display a fixed **Generic Crossing** title, without switching with the view angle or using one component track's icon for the whole crossing.
 
-The real source mod and registry ID are unchanged. Advanced debugging may still show `morerailangle:rational_track_anchor`; that is expected. Before material data arrives, Jade keeps the default title rather than guessing. Jade is optional; the checked baseline is 15.10.6, including coexistence with Jade Addons 6.0.1.
+The real source mod and registry ID are unchanged. Advanced debugging may still show `morerailangle:rational_track_anchor` (ground added-angle node) or `morerailangle:spatial_track_anchor` (spatial track node); that is expected. Before material data arrives, Jade keeps the default title rather than guessing. Jade is optional; the checked baseline is 15.10.6, including coexistence with Jade Addons 6.0.1.
 
 ## Updating and backups
 

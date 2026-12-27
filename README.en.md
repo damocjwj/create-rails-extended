@@ -5,9 +5,9 @@
 
 ![Actual gameplay showing angled straights, a curved approach and a horizontal crossing](docs/images/showcase/banner-en.png)
 
-Create: Rails Extended is a **Minecraft 1.21.1 / NeoForge** add-on for Create. Use familiar track items to build more straight-track angles, connect curves and incorporate crossings into Create signal sections.
+Create: Rails Extended is a **Minecraft 1.21.1 / NeoForge** add-on for Create. Use familiar track items to build **20 in-plane straight-track directions**, **3D spatial railways across floors, walls, and ceilings**, smoothly connected curves and twists, and crossings integrated into Create signal sections.
 
-No extra planner or separate track tool: place a short node, extend an angled straight, then connect it to your existing railway.
+No extra planner or separate track tool: place a short node on a floor, wall or ceiling, extend a straight, then connect it to another angle or surface.
 
 **0.1.15** adds 3D spatial wall and ceiling railways, cross-plane 3D curves and helices, continuous multi-span tangent and Hermite twist-rate smoothing, twist-adaptive curve rendering, 3D train/passenger camera roll with seated control interaction, 3D schematics, station assembly guards, and improved optional Steam 'n' Rails 0.2.1 compatibility. [Read the release notes](docs/releases/0.1.15.md).
 
@@ -18,12 +18,12 @@ No extra planner or separate track tool: place a short node, extend an angled st
 - **Familiar controls:** ordinary Create track items, two-point connections, green connection previews and Ctrl for smoother turns.
 - **Small starts, connected straights:** an isolated node is one block long. Connected neighbors extend only on the connected side.
 - **Automatic or precise angles:** turn your view for automatic selection, or hold Alt and scroll to lock a direction.
-- **A useful angle HUD:** actual horizontal angle, signed direction ratio and selection mode for both stock and added angles.
-- **Level crossings:** multiple horizontal directions can occupy one block. Crossing lines remain separate routes; changing routes requires a real connecting curve.
-- **Existing building workflows:** copy complete connections with Create schematics, horizontal rotation, mirroring and the Schematicannon. Optional Jade integration shows the saved track's name and icon.
-- **Optional Steam 'n' Rails styles:** adaptations for wide/narrow gauge, monorail and phantom track in the tested 0.2.1 port described below. Models follow their materials; previews follow upstream behavior.
+- **Plane-aware angle HUD:** horizontal angle on floors, and attached face plus in-plane angle on walls and ceilings, with signed ratio and selection mode.
+- **In-plane crossings and 3D signal conflicts:** multiple in-plane directions can occupy one block on any of the six faces. Crossing lines remain separate routes (changing routes requires a real curve), and 3D carriage-envelope conflicts feed into Create signal sections.
+- **Existing building workflows:** copy complete connections with Create schematics, horizontal and full 3D X/Y/Z rotation, mirroring and the Schematicannon. Optional Jade integration shows saved track names and icons on both ground and spatial nodes.
+- **Optional Steam 'n' Rails styles:** adaptations for wide/narrow gauge, monorail and phantom track in the tested 0.2.1 port across added angles, spatial planes and twisted curves, with initial right-click flash prevention. Previews follow upstream behavior.
 
-Useful for shallow-angle straight routes, differently aligned station approaches and more crossing layouts. This is not a promise of higher FPS, unrestricted curves or universal compatibility.
+Useful for shallow-angle straight routes, differently aligned station approaches, more crossing layouts, wall/ceiling climbs, 3D helices and continuous axial twists. This is not a promise of higher FPS, unrestricted curves or universal compatibility.
 
 ![Four new ratio families alongside original orthogonal and 45-degree references](docs/images/showcase/02-angles-en.png)
 
@@ -55,6 +55,7 @@ The filename and branding changed, but this is the same mod internally. Updating
 4. **Choose precisely:** with a valid target, hold left Alt and scroll. Release Alt to return to automatic selection.
 5. **Smooth the curve:** hold the sprint key, left Ctrl by default, during a connection preview.
 6. **Clear the start:** use Create's sneak-right-click selection clearing.
+7. **Build on walls and ceilings:** aim at the side or underside of a solid non-track block to place spatial nodes, then connect cross-plane curves, helices or continuously smoothed twists (see [3D spatial railways](docs/en/guide.md#3d-spatial-railways)).
 
 There is no extra ghost model before selecting a start; use the angle HUD. The [guide](docs/en/guide.md) explains targets, controls and material costs in detail.
 
@@ -81,23 +82,23 @@ A fresh 1:2 A—B costs **3 tracks**; A—B—C costs **5**. Existing matching n
 
 *Crossings can lie at or between nodes; neither automatically creates a route change. A static picture is not a live signaling test.*
 
-A multi-axis junction cannot be selected as a connection start. Select a single-line segment before or after the crossing, and place signals and stations on single-line segments too. Protection depends on correct signaling: **an unsignaled crossing is not automatically collision-proof**.
+A multi-axis junction cannot be selected as a connection start. Place signals, observers and scheduled station stops on single-line unsmoothed segments (including on walls and ceilings). **Train assembly and disassembly require a flat, unsmoothed, single-line cardinal (X/Z) ground track**, and disassembly is blocked while any carriage occupies a spatial segment. Protection depends on correct signaling: **an unsignaled crossing is not automatically collision-proof**.
 
 ## Schematics and optional compatibility
 
-- **Copy a railway:** include both endpoint nodes of every connection you want to keep. Incomplete links are not copied, and the copy does not attach to lines outside the selection. Horizontal rotation, mirroring, creative printing and the Schematicannon are supported. [Schematic guide](docs/en/guide.md#copying-schematics).
-- **Steam 'n' Rails:** use the corresponding item for added angles while retaining its material and style. Different gauges do not gain automatic transitions. [Standard, wide, narrow and monorail photographs](docs/en/gallery.md#optional-steam-n-rails-styles).
-- **Jade:** single-material nodes use their track name/icon; mixed-material crossings show Generic Crossing. The real source and registry identity remain unchanged. [Jade details](docs/en/guide.md#jade-names-and-icons-optional).
+- **Copy a railway:** include both endpoint nodes of every connection you want to keep. Incomplete links are not copied, and the copy does not attach to lines outside the selection. Horizontal and full 3D X/Y/Z rotation, mirroring, creative printing and the Schematicannon are supported, preserving spatial anchors, smoothed curves and twist rates. [Schematic guide](docs/en/guide.md#copying-schematics).
+- **Steam 'n' Rails:** use the corresponding item for added angles, spatial planes and twisted curves while retaining its material and style (without the initial Andesite flash). Different gauges do not gain automatic transitions. [Standard, wide, narrow and monorail photographs](docs/en/gallery.md#optional-steam-n-rails-styles).
+- **Jade:** single-material ground and spatial nodes use their track name/icon; mixed-material crossings show Generic Crossing. The real source and registry identity remain unchanged. [Jade details](docs/en/guide.md#jade-names-and-icons-optional).
 
 ## Current release and limitations
 
 Version 0.1.15 expands the 20-axis railway with 3D spatial wall/ceiling tracks, RMF and Hermite continuous twist smoothing, twist-adaptive curve sub-segmentation, 3D passenger camera roll and seated control interaction, station/disassembly guards, and full optional Steam 'n' Rails 0.2.1 compatibility (including right-click flash prevention). It retains the 0.1.13 schematic/Jade improvements and 0.1.14 hit-shape caching and native particle handling. Updating from 0.1.12–0.1.14 requires no rebuilding of existing ground tracks; back up first. Worlds containing spatial tracks require 0.1.15+.
 
-A full release does not mean every scenario has been verified:
+Release 0.1.15 passed **77 unit tests and 80 NeoForge GameTests** covering geometry, RMF/Hermite twist symmetry, twist-adaptive rendering, inner/outer helices with trains, 3D schematic transforms, multi-span smoothing/undo, station guards and track styles, though a full release does not mean every scenario has been verified:
 
 - Font/resource reloads have previously caused intermittent text problems. They did not recur in this round, but the underlying cause is not declared fixed.
-- The photographs show the real locked HUD and server acknowledgement. Automated capture does not replace physical Alt/scroll testing; complete input validation remains unfinished.
-- Real multiplayer, complete train assembly, scheduled driving and chained-signal operations have not been comprehensively validated.
+- The gallery photographs (captured on the 0.1.14 ground scenes) show the real locked HUD and server acknowledgement. Automated capture does not replace physical Alt/scroll testing; complete input validation remains unfinished.
+- Large-scale multiplayer and complex scheduled driving or chained-signal operations have not been comprehensively validated.
 - Track casings, decorative slabs and unlisted third-party track styles are not promised compatible.
 
 Read the [FAQ](docs/en/faq.md) or open an [issue](https://github.com/damocjwj/create-rails-extended/issues) with versions, reproduction steps and screenshots.
